@@ -8,6 +8,7 @@ import { env } from './lib/env'
 // Secondary routes load on demand so the homepage bundle stays small.
 const Office = lazy(() => import('./pages/Office'))
 const ServiceBusinesses = lazy(() => import('./pages/ServiceBusinesses'))
+const GrowthAudit = lazy(() => import('./pages/GrowthAudit'))
 const Commerce = lazy(() => import('./pages/Commerce'))
 const HowItWorks = lazy(() => import('./pages/HowItWorks'))
 const Integrations = lazy(() => import('./pages/Integrations'))
@@ -65,6 +66,7 @@ export function AppRoutes() {
         <Route path="/integrations" element={<Integrations />} />
         <Route path="/agents" element={<Agents />} />
         <Route path="/pricing" element={<Pricing />} />
+        <Route path="/growth-audit" element={<GrowthAudit />} />
         <Route path="/security" element={<Security />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/contact" element={<Support />} />

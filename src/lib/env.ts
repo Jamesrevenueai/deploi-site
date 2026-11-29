@@ -12,5 +12,7 @@ export const env = {
   /** Where Signup and Sign in send people: the Deploi app (VITE_APP_URL, else VITE_APP_API_URL). */
   /** The service-business sign-up page and form (/service-businesses). Off unless VITE_OFFICE_SIGNUP=on. */
   officeSignup: read('VITE_OFFICE_SIGNUP').toLowerCase() === 'on',
+  /** The Stripe Payment Link for the $149 Growth Audit (founder creates it). Empty until set: the page then says we will email one. */
+  auditPaymentLink: read('VITE_AUDIT_PAYMENT_LINK'),
   appUrl: (read('VITE_APP_URL') || read('VITE_APP_API_URL') || 'https://app.getdeploi.com').replace(/\/+$/, ''),
 }

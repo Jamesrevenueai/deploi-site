@@ -18,11 +18,15 @@ describe('homepage pricing comes from deploi-app/lib/pricing/catalog.json', () =
   it('Store (default): prices, actions, custom agents and the overage line', () => {
     const { container } = renderHome()
     const store = catalog.store
-    expect(shown(container, 'plan-price')).toEqual(store.plans.map(p => usd(p.monthlyCents)))
-    expect(shown(container, 'plan-price')).toEqual(['$79', '$199', '$499'])
+    // free during launch (founder decision 1): the cards say Free and name each plan's price after launch
+    expect(store.launch.free).toBe(true)
+    expect(shown(container, 'plan-price')).toEqual(['Free', 'Free', 'Free'])
+    expect(shown(container, 'plan-after')).toEqual(store.plans.map(p => `${usd(p.monthlyCents)} / month after launch`))
+    expect(shown(container, 'plan-after')).toEqual(['$79 / month after launch', '$199 / month after launch', '$499 / month after launch'])
+    expect(shown(container, 'store-launch')[0]).toMatch(/^Free during launch\. .*3 agents: Inventory Watcher, Supplier Chaser and Store Health Checker/)
     expect(shown(container, 'plan-actions')).toEqual(store.plans.map(p => `${num(p.actions)} actions / month`))
     const names = within(pricing(container)).getAllByRole('heading', { level: 3 }).map(h => h.textContent)
-    expect(names).toEqual(['Starter', 'Growth', 'Pro'])
+    expect(names).toEqual(['Starter', 'Growth', 'Pro', 'Deploi Growth Audit', 'Growth Employee'])
     const text = pricing(container).textContent ?? ''
     expect(text).toContain(`${store.plans[0].customAgents} custom agent`)
     expect(text).toContain(`${store.plans[1].customAgents} custom agents`)
@@ -39,9 +43,24 @@ describe('homepage pricing comes from deploi-app/lib/pricing/catalog.json', () =
     expect(shown(container, 'plan-price')).toEqual(office.plans.map(p => usd(p.monthlyCents)))
     expect(shown(container, 'plan-price')).toEqual(['$149', '$349', '$799'])
     expect(shown(container, 'plan-actions')).toEqual(office.plans.map(p => `${num(p.actions)} actions · ${num(p.texts)} texts / month`))
-    expect(within(pricing(container)).getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Office Solo', 'Office Team', 'Office Business'])
+    expect(within(pricing(container)).getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Office Solo', 'Office Team', 'Office Business', 'Deploi Growth Audit', 'Growth Employee'])
     expect(pricing(container).textContent).toContain(`Up to ${office.plans[1].crew} crew members get job texts`)
     expect(shown(container, 'overage')).toEqual([`${usd(office.overage.actionPriceCents)} per ${office.overage.unitActions} extra actions, ${usd(office.overage.textPriceCents)} per ${office.overage.unitTexts} extra texts. Optional done-for-you setup on Solo and Team: ${usd(office.setup.priceCents)} one time.`])
+  })
+
+  it('Growth: the $149 audit (7-day refund, 60-day credit, regulated industries excluded) and the add-on, honestly labelled', () => {
+    const { container } = renderHome()
+    const g = catalog.growth
+    expect(shown(container, 'audit-price')).toEqual([usd(g.audit.priceCents)])
+    expect(shown(container, 'audit-price')).toEqual(['$149'])
+    expect(shown(container, 'audit-refund')).toEqual([g.audit.refund])
+    expect(shown(container, 'audit-credit')).toEqual([g.audit.credit])
+    expect(shown(container, 'audit-excluded')).toEqual([g.audit.excludedNote])
+    expect(shown(container, 'addon-price')).toEqual([usd(g.addOn.monthlyCents)])
+    expect(shown(container, 'addon-delivery')).toEqual(['Hand-delivered by our team while the Growth employee is in development.'])
+    expect(within(pricing(container)).getByRole('link', { name: 'Get a $149 Growth Audit' }).getAttribute('href')).toBe('/growth-audit')
+    // no guarantees anywhere in the pricing copy
+    expect(pricing(container).textContent).not.toMatch(/guarantee|#1|rank (you )?first/i)
   })
 
   it('the Store / Office switch toggles aria-pressed', () => {
@@ -85,7 +104,8 @@ describe('homepage content', () => {
     expect(screen.getByRole('link', { name: 'Watch it work' })).toHaveAttribute('href', '#how')
     expect(screen.getByRole('link', { name: 'Book an Office demo' })).toHaveAttribute('href', '/contact')
     for (const l of screen.getAllByRole('link', { name: /Install on Shopify/ })) expect(l).toHaveAttribute('href', '/signup')
-    for (const l of screen.getAllByRole('link', { name: /Start free trial/ })) expect(l).toHaveAttribute('href', '/signup')
+    // the Shopify plans are free during launch: their cards say "Get started free"
+    for (const l of screen.getAllByRole('link', { name: /Get started free/ })) expect(l).toHaveAttribute('href', '/signup')
   })
 })
 

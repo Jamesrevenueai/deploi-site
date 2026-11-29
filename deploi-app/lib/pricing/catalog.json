@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "updated": "2026-11-22",
+  "version": 3,
+  "updated": "2026-11-29",
   "currency": "USD",
   "action": {
     "definition": "One completed step that changes something outside Deploi: an email or text sent, an order, product or inventory updated, an invoice or purchase order drafted or sent, or a CRM record written.",
@@ -76,7 +76,12 @@
           "ai_visibility"
         ]
       }
-    ]
+    ],
+    "launch": {
+      "free": true,
+      "label": "Free during launch",
+      "note": "The Shopify app is free while it launches. Paid Store plans arrive as an update after Shopify approves the app; nothing is charged until you choose a plan."
+    }
   },
   "office": {
     "billedVia": "stripe",
@@ -169,5 +174,41 @@
       }
     ]
   },
-  "limitsNote": "null means unlimited. Office Solo has no crew dispatch (Dispatch Coordinator is Team and up)."
+  "limitsNote": "null means unlimited. Office Solo has no crew dispatch (Dispatch Coordinator is Team and up).",
+  "growth": {
+    "addOn": {
+      "key": "growth_employee",
+      "name": "Growth Employee",
+      "monthlyCents": 14900,
+      "worksWith": [
+        "store",
+        "office"
+      ],
+      "status": "in_development",
+      "delivery": "Hand-delivered by our team while the Growth employee is in development.",
+      "includes": [
+        "A monthly review of how your business shows up online",
+        "The exact fixes, ready to paste, for your site and Google Business Profile",
+        "Review replies drafted for your approval",
+        "A short monthly report: what changed and what to do next"
+      ],
+      "promise": "We don't promise rankings, leads or revenue. We show you what we found, what we changed and the proof."
+    },
+    "audit": {
+      "key": "growth_audit",
+      "name": "Deploi Growth Audit",
+      "priceCents": 14900,
+      "deliveryDays": 7,
+      "creditDays": 60,
+      "delivery": "Hand-delivered by our team while the Growth employee is in development.",
+      "refund": "If your audit isn't delivered within 7 days of payment, we refund the full $149.",
+      "credit": "Start any Deploi plan or the Growth Employee within 60 days and the $149 is credited to your first invoice.",
+      "excludedIndustries": [
+        "healthcare",
+        "legal",
+        "financial"
+      ],
+      "excludedNote": "Audits aren't available yet for healthcare, legal or financial businesses."
+    }
+  }
 }

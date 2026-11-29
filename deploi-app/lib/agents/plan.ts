@@ -1,4 +1,5 @@
 /** Agent -> scan plan, plus the qualification rules for standing authorization. */
+import { isRegulated, REGULATED_REASON } from '../compliance/regulated'
 import type { Db } from '../db'
 import { getCheck } from '../engine/registry'
 import type { ScanPlan, PlannedCheck } from '../engine/plan'
@@ -11,7 +12,7 @@ import type { Platform } from '../engine/types'
 export type AgentRow = { id: string; org_id: string; connection_id: string; name: string; task_text: string; status: 'draft' | 'active' | 'paused' | 'revoked' | 'deleted'; active_policy_id: string | null; schedule: AgentPolicy['schedule']; next_run_at: string | null; last_run_at: string | null; created_by: string; created_at: string; updated_at: string }
 export type PolicyRow = { id: string; org_id: string; agent_id: string; version: number; policy: AgentPolicy; policy_hash: string; summary: unknown; status: 'pending_grant' | 'active' | 'superseded' | 'revoked' | 'discarded'; requires_grant: boolean; created_by: string; created_at: string; granted_by: string | null; granted_at: string | null; revoked_at: string | null; revoke_reason: string | null }
 
-export type AgentContext = { agent: AgentRow; policyRow: PolicyRow; policy: AgentPolicy; plan: ScanPlan; platform: Platform }
+export type AgentContext = { agent: AgentRow; policyRow: PolicyRow; policy: AgentPolicy; plan: ScanPlan; platform: Platform; regulated?: boolean }
 
 
 /** The agent's active, granted policy as a scan plan. Null when the agent may not act (no active grant). */
@@ -47,7 +48,7 @@ export async function loadAgentContext(db: Db, agentId: string): Promise<AgentCo
     scope: (r: ResourceRecord) => inScope(policy, String(r.productId ?? ''), Array.isArray(r.productTags) ? (r.productTags as string[]) : []),
     references, currency: conn?.currency ?? null, ownedCheckKeys: allAgentCheckKeys(),
   }
-  return { agent, policyRow, policy, plan, platform }
+  return { agent, policyRow, policy, plan, platform, regulated: await isRegulated(db, agent.org_id) }
 }
 
 export type Qualification = { covered: boolean; reasons: string[]; blockers: string[] }
@@ -61,6 +62,7 @@ export function qualifies(ctx: AgentContext, input: { actionKey: string; change:
   const reasons: string[] = [], blockers: string[] = []
   if (agent.status !== 'active') blockers.push(`agent is ${agent.status}`)
   if (policyRow.status !== 'active') blockers.push('authorization is not active')
+  if (ctx.regulated) blockers.push(REGULATED_REASON)
   if (policy.approvalMode === 'draft') blockers.push('agent is drafts only: it never makes changes')
   else if (policy.approvalMode !== 'autonomous') blockers.push('agent is in review mode: each change needs approval')
   else if (!policy.validUntil) blockers.push('the authorization to change the store without asking has no end date')

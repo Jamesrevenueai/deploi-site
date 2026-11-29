@@ -10,6 +10,8 @@
  *   grant          it has an active, granted authorization version
  *   capability     the tool and action are in that version (correction type and writable field, or email task and mailbox)
  *   tier           the version's permission level for the tool covers the requested level
+ *   regulated      a regulated organization (healthcare, legal, financial) never acts without asking
+ *                  (lib/compliance/regulated.ts): a send_autonomous request is refused, so it waits for approval
  *   validity       a "without asking" grant has an end date that has not passed (expired grants fail closed)
  *   scope          the product or the recipients are inside the version's scope
  *   store access   for store writes: the connection is the agent's, active, and enabled for changes
@@ -23,6 +25,7 @@ import { actionField, actionType, inScope, parsePolicy, permissionRank, recipien
 import { writeBlockReason } from './access'
 import { orgStopReason } from './kill-switch'
 import { allowanceBlock } from '../plans/allowance'
+import { isRegulated, REGULATED_REASON } from '../compliance/regulated'
 import type { ConnectionRow, Platform } from './types'
 
 export type AgentAction =
@@ -30,7 +33,7 @@ export type AgentAction =
   | { tool: 'store'; actionKey: string; tier: Exclude<Tier, 'draft'>; connectionId?: string; target?: { productId: string; productTags: string[] } }
   | { tool: 'email'; taskKey: string; tier: Tier; accountId?: string; recipients?: string[] }
 
-export type AuthzCode = 'not_found' | 'wrong_org' | 'org_stopped' | 'agent_inactive' | 'no_grant' | 'capability' | 'tier' | 'expired' | 'scope' | 'store_access' | 'allowance'
+export type AuthzCode = 'not_found' | 'wrong_org' | 'org_stopped' | 'agent_inactive' | 'no_grant' | 'capability' | 'tier' | 'regulated' | 'expired' | 'scope' | 'store_access' | 'allowance'
 export type AuthzResult =
   | { ok: true; orgId: string; agentId: string; policyId: string; policyVersion: number; tier: Tier; policy: AgentPolicy }
   | { ok: false; code: AuthzCode; reason: string }
@@ -52,6 +55,7 @@ export async function authorizeAgentAction(db: Db, req: { agentId: string; orgId
   try { policy = parsePolicy(pr.policy) } catch { return deny('no_grant', 'the agent\'s authorization could not be read') }
   const ok = (tier: Tier): AuthzResult => ({ ok: true, orgId: agent.org_id, agentId: agent.id, policyId: pr.id, policyVersion: pr.version, tier, policy })
   const a = req.action
+  if (a.tool !== 'run' && a.tier === 'send_autonomous' && await isRegulated(db, agent.org_id)) return deny('regulated', REGULATED_REASON)
 
   if (a.tool === 'run') return ok(tierOfMode(policy.approvalMode))
 

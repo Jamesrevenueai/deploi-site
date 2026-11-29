@@ -31,6 +31,7 @@
  * cannot roll back the record of the attempt; detect/act/verify run on the caller's `db` and must not write the
  * loop's case themselves.
  */
+import { isRegulated } from '../compliance/regulated'
 import { admin, type Db } from '../db'
 import { modeFor, isMoneyAction, type ActionMode } from '../autonomy'
 import { openCase, transitionCase, recordAction, resolveCase, addNote, registerCaseKind } from '../cases'
@@ -171,6 +172,7 @@ async function setLoop(id: string, fields: Record<string, unknown>, now: Date) {
  */
 export async function effectiveMode(db: Db, orgId: string, actionType: string, autonomy: AgentAutonomy | null): Promise<ActionMode> {
   if (isMoneyAction(actionType)) return 'ask_first'
+  if (await isRegulated(db, orgId)) return 'ask_first' // regulated industries: forced Approval Mode, whatever the agent's level
   if (autonomy) return autonomy === 'ask_first' ? 'ask_first' : 'act_and_tell'
   return modeFor(db, orgId, actionType)
 }

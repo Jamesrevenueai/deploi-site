@@ -13,6 +13,7 @@
  * registerActionTypes so the Settings page lists them.
  */
 import type { Db } from '../db'
+import { isRegulated } from '../compliance/regulated'
 
 export type ActionMode = 'act_and_tell' | 'ask_first'
 export const DEFAULT_MODE: ActionMode = 'act_and_tell'
@@ -26,6 +27,7 @@ export const isMoneyAction = (t: string) => (MONEY_ACTIONS as readonly string[])
 /** The owner's mode for one action type in one organization (default act_and_tell; a money action is always ask_first). */
 export async function modeFor(db: Db, orgId: string, actionType: string): Promise<ActionMode> {
   if (isMoneyAction(actionType)) return 'ask_first'
+  if (await isRegulated(db, orgId)) return 'ask_first' // regulated industries: forced Approval Mode
   if (!ACTION_TYPE.test(actionType)) return DEFAULT_MODE
   const r = await db.one<{ mode: string }>('select mode from org_action_modes where org_id = $1 and action_type = $2', [orgId, actionType])
   return isActionMode(r?.mode) ? r.mode : DEFAULT_MODE

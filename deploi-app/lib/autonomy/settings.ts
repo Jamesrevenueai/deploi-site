@@ -8,6 +8,7 @@ import { withActor, type Actor } from '../engine/actor'
 import { EngineError } from '../engine/errors'
 import { audit } from '../engine/audit'
 import { assertCan, actorRole } from '../platform/rbac'
+import { isRegulated, REGULATED_REASON } from '../compliance/regulated'
 import { ACTION_TYPE, DEFAULT_MODE, isActionMode, isMoneyAction, knownActionTypes, type ActionMode } from './index'
 
 export type ModeRow = { key: string; label: string; money: boolean; mode: ActionMode; custom: boolean; updatedBy: string | null; updatedAt: string | null }
@@ -42,6 +43,7 @@ export async function setMode(actor: Actor, actionType: unknown, mode: unknown, 
   if (!isActionMode(mode)) throw new EngineError('invalid_input', 'mode must be act_and_tell or ask_first')
   if (isMoneyAction(actionType) && mode !== 'ask_first') throw new EngineError('invalid_input', 'an action that moves money always waits for your approval; it cannot be set to act on its own')
   await assertCan(actor, actor.orgId, 'settings')
+  if (mode !== 'ask_first' && await admin(db => isRegulated(db, actor.orgId))) throw new EngineError('invalid_input', `${REGULATED_REASON}; agents cannot be set to act on their own`)
   const types = await knownActionTypes()
   const stored = await admin(db => db.one('select 1 from org_action_modes where org_id = $1 and action_type = $2', [actor.orgId, actionType]))
   if (!types.some(t => t.key === actionType) && !stored) throw new EngineError('invalid_input', 'unknown action type')

@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
 import { requireSession } from '@/lib/auth'
 import { homeFor } from '@/lib/session'
-import { Field, Input } from '@/components/ui/Field'
+import { Field, Input, Select } from '@/components/ui/Field'
+import { SIGNUP_INDUSTRIES } from '@/lib/compliance/regulated'
 import { Button } from '@/components/ui/Button'
 import { Banner } from '@/components/ui/Banner'
 import { TimezoneSelect } from './TimezoneSelect'
@@ -33,6 +34,13 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
             {sp.error && <Banner tone="warn">{sp.error}</Banner>}
             <Field label="Business name" htmlFor="start-name"><Input id="start-name" name="name" required maxLength={120} autoComplete="organization" /></Field>
             <Field label="Time zone" htmlFor="start-tz" hint="Agent schedules and the weekly summary use it."><TimezoneSelect id="start-tz" name="timezone" /></Field>
+            <Field label="Industry" htmlFor="start-industry" hint="Healthcare, legal and financial businesses get Approval Mode for everything: no agent acts without your OK. Deploi never handles patient information.">
+              <Select id="start-industry" name="industry" required defaultValue="">
+                <option value="" disabled>Choose one</option>
+                {SIGNUP_INDUSTRIES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </Select>
+            </Field>
+            <Field label="If something else, what does your business do?" htmlFor="start-industry-other"><Input id="start-industry-other" name="industry_other" maxLength={120} /></Field>
             <Button type="submit">Create my business</Button>
             <p className="text-[13px] text-grey-h">Were you invited to an existing team? Open the link in your invitation email instead; it adds you to that team.</p>
           </form>

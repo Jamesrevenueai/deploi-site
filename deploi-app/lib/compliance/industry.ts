@@ -67,3 +67,21 @@ export async function setIndustryByStaff(db: Db, orgId: string, cls: IndustryCla
   if (!isIndustryClass(cls)) throw new Error('unknown industry class')
   await db.query(`update agencies set industry_class = $2, industry_source = 'staff', industry_set_by = $3, industry_set_at = now() where id = $1`, [orgId, cls, staffLabel.slice(0, 160)])
 }
+
+/**
+ * health_privacy: text a healthcare organization's agent drafts (a review reply, a message, a post) must not confirm
+ * that someone is a patient or mention their care. Returns the phrases found; any match means the draft is held
+ * for a person to rewrite. Used for every healthcare draft before it is shown for approval.
+ */
+const HEALTH_PRIVACY: RegExp[] = [
+  /\b(as|being|became|become) (a|our) (valued )?(patient|client)s?\b/i,
+  /\byour (visit|appointment|treatment|diagnosis|therapy|session|procedure|surgery|prescription|medication|care plan|test results?|condition|symptoms|recovery|insurance claim)s?\b/i,
+  /\b(we|our (team|staff|doctors?|therapists?|nurses?)) (treated|saw|examined|diagnosed|cared for|helped) (you|your (child|son|daughter|mother|father|parent|family))\b/i,
+  /\b(thank you|thanks) for (choosing|trusting) (us|our (clinic|practice|office|team)) (with|for) (your|the) (care|treatment|health|child)\b/i,
+  /\b(medical records?|patient (files?|portal|id|number))\b/i,
+]
+export function healthPrivacyViolations(text: string): string[] {
+  const out: string[] = []
+  for (const re of HEALTH_PRIVACY) { const m = re.exec(text ?? ''); if (m) out.push(m[0]) }
+  return out
+}

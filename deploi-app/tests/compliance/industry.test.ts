@@ -11,7 +11,9 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest'
 import { prepareDb } from '../db/helpers'
 import { admin } from '../../lib/db'
-import { inferIndustry, orgIndustry, declareIndustry, setIndustryByStaff } from '../../lib/compliance/industry'
+import { inferIndustry, orgIndustry, declareIndustry, setIndustryByStaff, healthPrivacyViolations } from '../../lib/compliance/industry'
+import { orgPacks } from '../../lib/packs/settings'
+import { startConnect } from '../../lib/email/accounts'
 import { modeFor } from '../../lib/autonomy'
 import { setMode, listModes } from '../../lib/autonomy/settings'
 import { effectiveMode } from '../../lib/events/loop'
@@ -38,6 +40,16 @@ describe('inferIndustry', () => {
     expect(inferIndustry('Northwind Goods')).toBeNull()
     expect(inferIndustry('Harbor Linen Co.')).toBeNull()
     expect(inferIndustry('')).toBeNull()
+  })
+})
+
+describe('health_privacy: a healthcare draft never confirms someone is a patient', () => {
+  it('flags confirmations of care, leaves ordinary thanks alone', () => {
+    expect(healthPrivacyViolations('Thank you for your kind words. We hope your treatment went well!')).toEqual(['your treatment'])
+    expect(healthPrivacyViolations('As our patient, you deserve the best.')).toEqual(['As our patient'])
+    expect(healthPrivacyViolations('Our therapists helped your son a lot.')).toEqual(['Our therapists helped your son'])
+    expect(healthPrivacyViolations('Please check your patient portal.')).toEqual(['patient portal'])
+    expect(healthPrivacyViolations('Thank you for the kind review! Please call our office with any questions.')).toEqual([])
   })
 })
 
@@ -84,6 +96,20 @@ describe.skipIf(!ready)('the lock in the database paths', () => {
     expect(view.approvalLock).toMatch(/legal businesses run in Approval Mode/)
     expect([...view.actions, ...view.money].every(a => a.mode === 'ask_first')).toBe(true)
     expect(view.defaultMode).toBe('ask_first')
+  })
+
+  it('healthcare: no pack runs and no mailbox or calendar is read; other regulated classes keep their packs', async () => {
+    await admin(db => db.query(`insert into pack_settings (org_id, business_type, packs, updated_by, source) values ($1, 'office', '{office}', 'test', 'owner')
+      on conflict (org_id) do update set packs = '{office}', business_type = 'office'`, [NW.org]))
+    expect((await admin(db => orgPacks(db, NW.org))).packs).toEqual(['office'])
+    await setOrg({ industry_class: 'legal', industry_source: 'self_declared' })
+    expect((await admin(db => orgPacks(db, NW.org))).packs).toEqual(['office'])
+    await setOrg({ industry_class: 'healthcare', industry_source: 'self_declared' })
+    expect((await admin(db => orgPacks(db, NW.org))).packs).toEqual([])
+    const actor = await merchantActor(NW)
+    await expect(startConnect(actor, { provider: 'gmail', read: true })).rejects.toThrow(/never reads a mailbox/)
+    await expect(startConnect(actor, { provider: 'gmail', inbox: true })).rejects.toThrow(/never reads a mailbox/)
+    await admin(db => db.query('delete from pack_settings where org_id = $1', [NW.org]))
   })
 
   it('authorization at the moment of acting: "without asking" is denied (code regulated); approved work still goes through', async () => {

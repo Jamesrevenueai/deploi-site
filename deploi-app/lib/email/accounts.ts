@@ -15,6 +15,7 @@ import { emailConfig } from './config'
 import type { AccountRef, EmailProvider } from './types'
 import { assertCan } from '../platform/rbac'
 import { restoredIfBroken } from '../integrations/events'
+import { orgIndustry } from '../compliance/industry'
 
 export type EmailAccountRow = {
   id: string; org_id: string; provider: EmailProvider; address: string; display_name: string | null
@@ -46,6 +47,9 @@ export async function startConnect(actor: Actor, input: { provider: EmailProvide
   const adapter = emailAdapter(input.provider)
   // mail AND calendar (Microsoft 365 only; Gmail is deferred)
   const calendar = Boolean(input.calendar) && input.provider === 'microsoft'
+  // no patient data, ever: a healthcare organization may connect a mailbox to send from, never to have it read
+  if ((input.read || input.inbox || input.calendar) && (await admin(db => orgIndustry(db, actor.orgId))).cls === 'healthcare')
+    throw new EngineError('forbidden', 'For healthcare businesses Deploi never reads a mailbox or calendar: connect it for sending only')
   if (!providerStatus(input.provider).configured) throw new EngineError('not_operational', `${adapter.label} is not available in this environment yet`)
   const state = b64url(randomBytes(32))
   const verifier = b64url(randomBytes(48))

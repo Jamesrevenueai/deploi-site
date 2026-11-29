@@ -123,17 +123,17 @@ app at app.getdeploi.com uses an emailed one-time sign-in link, with no password
 | 1 | Production app exists, separate from the dev app | **FAIL** | CLI service account refused: "User does not have access to create_app". Founder creates "Deploi" in the Dev Dashboard (FOUNDER_ACTIONS §A). `deploi-app/shopify.app.production.toml` is ready to link and deploy. |
 | 2 | IP allowlist set (required for public apps since 2026-11-20) | **FAIL** | UI-only setting. Founder sets ASN 16509 + 14618, country US, Run test, on Deploi and Deploi (dev) (FOUNDER_ACTIONS §B). |
 | 3 | Production has the Shopify keys | **FAIL** | `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SHOPIFY_API_VERSION`, `SHOPIFY_APP_HANDLE` missing (docs/ENV_PREFLIGHT.md). |
-| 4 | Listing describes only what the app does | **FAIL for §1A / PASS for §1B** | AI Visibility is not in the embedded app yet (§0). |
-| 5 | Works end to end on a development store | **FAIL (blocked)** | Dev-store harness reaches its database: "tenant/user postgres.bhddgjcefwasdyrrfptc not found". The preview Supabase project looks paused or removed. Founder restores it. |
+| 4 | Listing describes only what the app does | PASS (2026-11-29) | Founder decision 2026-11-29: the listing names only the 3 embedded agents (Inventory Watcher, Supplier Chaser, Store Health Checker); AI Visibility and the other 8 ship as updates. `docs/SHOPIFY_LISTING.md`, `deploi-app/docs/app-store/LISTING.md`; `tests/shopify/app-store-requirements.test.ts` |
+| 5 | Works end to end on a development store | **FAIL (blocked)** | 2026-11-29: the preview database answers again (harness store lookup returned `not_installed`, not a connection error). Blocked on: Deploi (dev) not installed on james-jwtftl1e, and the dev secret fingerprint is `0b74592c97`, not the new `a56713f218` (FOUNDER_CHECKLIST A, then "open Apps → Deploi (dev)") |
 | 6 | Screenshots from the real app with real data | **FAIL** | Six 1600 × 900 drafts exist (§3); retake on the dev store after #5. |
 | 7 | Embedded with the latest App Bridge (first script, from cdn.shopify.com) | PASS | `e2e/embedded.spec.ts` 4/4 (2026-11-24) |
 | 8 | Session-token auth; a wrong token is refused | PASS | `e2e/embedded.spec.ts` "wrong secret is refused" |
 | 9 | Shopify-managed install, no legacy flow | PASS | `shopify.app.production.toml` (no `use_legacy_install_flow`) |
 | 10 | Mandatory privacy webhooks (`customers/data_request`, `customers/redact`, `shop/redact`) | PASS | Declared in the TOML; HMAC-verified, unsigned → 401 (`tests/shopify/webhooks.test.ts`) |
 | 11 | `app/uninstalled` handled | PASS | Declared; handler covered in `tests/merchant/shopify-routes.test.ts` |
-| 12 | Minimum scopes; no protected customer data requested | PASS | `read_products, write_products, read_inventory, read_locations, read_discounts`; optional publications asked for at runtime |
+| 12 | Minimum scopes; no protected customer data requested | PASS | `read_products, write_products, read_inventory, read_locations` (`LAUNCH_SCOPES`, `shopify.app.production.toml`); optional publications asked for at runtime. No discount, order, customer, return or payout scope (2026-11-29) |
 | 13 | Charges only through Shopify (no outside payment for Shopify merchants) | PASS | Free at launch; Stripe refuses Shopify-billed stores (`use_shopify_billing`); `tests/billing/free-at-launch.test.ts` 6/6 |
-| 14 | Pricing in listing matches the app | PASS (listing) / **check** (site) | Listing: Free. getdeploi.com/pricing shows the future paid Store plans; reviewers may compare. Decide whether the site shows "Free during launch" until billing is on. |
+| 14 | Pricing in listing matches the app | PASS (2026-11-29) | Listing: Free. getdeploi.com/pricing (this branch) shows "Deploi for Shopify · Free during launch" and the paid plans as "Available after Shopify approval" with no checkout (`src/components/PricingSection.tsx`; `proof/2026-11-29/site-pricing-store-*.png`). Live only after the ship |
 | 15 | Privacy policy, terms, support URLs live | PASS | §6 |
 | 16 | App name consistent (≤ 30 chars, no "Shopify") | PASS | "Deploi" in the TOML and listing |
 | 17 | Frame limited to the admin (CSP `frame-ancestors`) | PASS | `e2e/embedded.spec.ts` |

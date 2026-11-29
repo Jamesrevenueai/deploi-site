@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import '../../lib/connectors'
 import { readFileSync } from 'node:fs'
-import { REQUIRED_SCOPES, OPTIONAL_SCOPES, INSTALL_WRITE_SCOPES, INSTALL_SCOPES, LIBRARY_SCOPES, PROTECTED_SCOPES, shopifyConfig, ACTION_SCOPES } from '../../lib/connectors/shopify/config'
+import { REQUIRED_SCOPES, OPTIONAL_SCOPES, INSTALL_WRITE_SCOPES, INSTALL_SCOPES, LIBRARY_SCOPES, PROTECTED_SCOPES, LAUNCH_SCOPES, shopifyConfig, ACTION_SCOPES } from '../../lib/connectors/shopify/config'
 import LIBRARY from '../../lib/library/agent-library.json'
 import { scopesForPolicy, missingScopes, missingScopesForPolicy } from '../../lib/connectors/shopify/scopes'
 import { docFor, Q_VARIANTS, Q_NODES, Q_FIND_VARIANTS } from '../../lib/connectors/shopify/queries'
@@ -20,8 +20,14 @@ describe('install scopes: the store core plus what the 12-agent library calls; p
     for (const s of declared) expect([...INSTALL_SCOPES, ...OPTIONAL_SCOPES], s).toContain(s)
     for (const s of LIBRARY_SCOPES) expect([...declared, 'write_orders', 'read_customers', 'read_fulfillments'], s).toContain(s)
     for (const s of PROTECTED_SCOPES) expect(INSTALL_SCOPES).toContain(s)
-    // both app configs ask for exactly these scopes
-    for (const f of ['shopify.app.deploi-dev.toml', 'shopify.app.production.toml']) expect(/^scopes = "([^"]+)"/m.exec(readFileSync(f, 'utf8'))![1].split(','), f).toEqual(INSTALL_SCOPES)
+    // the dev app asks for the full library; the production app (first submission, 3 agents) only for the core store scopes
+    expect(/^scopes = "([^"]+)"/m.exec(readFileSync('shopify.app.deploi-dev.toml', 'utf8'))![1].split(',')).toEqual(INSTALL_SCOPES)
+    expect(LAUNCH_SCOPES).toEqual(REQUIRED_SCOPES)
+    expect(/^scopes = "([^"]+)"/m.exec(readFileSync('shopify.app.production.toml', 'utf8'))![1].split(',')).toEqual(LAUNCH_SCOPES)
+    for (const s of PROTECTED_SCOPES) expect(LAUNCH_SCOPES).not.toContain(s)
+    // a production deployment without SHOPIFY_SCOPES defaults to the launch scopes
+    const prev = process.env.VERCEL_ENV; process.env.VERCEL_ENV = 'production'
+    try { expect(shopifyConfig.scopes).toEqual(LAUNCH_SCOPES) } finally { if (prev === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = prev }
     // every write an action can make is covered by an install or an optional scope; never both
     for (const scopes of Object.values(ACTION_SCOPES)) for (const s of scopes) { expect([...REQUIRED_SCOPES, ...OPTIONAL_SCOPES]).toContain(s); expect(REQUIRED_SCOPES.includes(s) && OPTIONAL_SCOPES.includes(s)).toBe(false) }
     // the ready store agents' corrections (Inventory Watcher: oversell_policy) need only what the install grants

@@ -19,7 +19,7 @@ testimonials, no prices outside the pricing section, no Shopify trademarks in im
 | Primary language | English |
 | Category | Store management → Operations (secondary: Inventory management). Confirm the exact names in the picker |
 | Online Store required | No |
-| Integrations (6) | Microsoft Outlook, Gmail (optional mailbox for alert and supplier emails) |
+| Integrations (6) | none (leave empty: deferred connections are not offered in the first version) |
 
 ## 2. Text
 
@@ -45,8 +45,7 @@ testimonials, no prices outside the pricing section, no Shopify trademarks in im
 >   that keep selling when out of stock, and to re-read each one after a change.
 > - Edit products (`write_products`): so an agent can change one setting, "Continue selling when out of stock", and
 >   only the way you set it ("ask me first" or "do it and tell me"). Deploi never changes stock quantities.
-> - View discounts (`read_discounts`): to notice discount changes.
-> Deploi does not ask for customer, order, fulfillment or return data. Showing a product on a sales channel
+> Deploi does not ask for customer, order, fulfillment, return, discount or payout data. Showing a product on a sales channel
 > (`read_publications`, `write_publications`) is asked for separately, only if you turn that on.
 
 **Search terms (5):** inventory, overselling, out of stock, store automation, restock

@@ -19,7 +19,7 @@ pricing section, including images and the icon. No Shopify trademarks in graphic
 | Categories | Primary: **Store management → Operations**. Secondary: **Inventory management** | Confirm the exact names in the form's category picker (they change). |
 | Sales channel requirement | **Online Store not required** | The app never touches the storefront or theme. |
 | Geographic requirements | None | |
-| Integrations (max 6) | Gmail, Microsoft Outlook | Optional mailbox connection under Connections. QuickBooks is **not** shown in the Shopify app, so don't list it. |
+| Integrations (max 6) | none | Leave empty. Deferred connections are not offered in the first version (founder decision 2026-11-29). |
 
 ## 2. Text
 
@@ -57,52 +57,16 @@ pricing section, including images and the icon. No Shopify trademarks in graphic
 >   second permission screen. It changes one setting at a time, "Continue selling when out of stock" (and a price
 >   or SKU correction when you turn that on), and only the way you set each action: "do it and tell me" or "ask
 >   me first". Agents at drafts only change nothing. Deploi never changes stock quantities.
-> - **View and manage discounts** (`read_discounts`, `write_discounts`): Campaign and Promo Manager read your
->   discount codes, and Promo Manager can pause or resume a code you approved.
-> - **View orders and fulfillments** (`read_orders`, `read_fulfillments`): Order Tracker spots stuck shipments,
->   Weekly Insights sums up sales, Payout & Fees Checker matches payouts to orders.
-> - **Refund orders** (`write_orders`): Returns and Customer Care can issue a refund under your policy. Every refund
->   waits for your approval at every permission level.
-> - **View customers** (`read_customers`): only a customer's first name and email on their order, to write the
->   update or reply. Nothing else is read.
-> - **View and manage returns** (`read_returns`, `write_returns`): Returns approves or declines a return request
->   under your policy.
-> - **View Shopify Payments payouts** (`read_shopify_payments_payouts`): Payout & Fees Checker flags fees or
->   chargebacks that look wrong.
->
-> Deploi never asks to edit customers, never reads reports or analytics, and never changes stock quantities. Showing a product on a sales channel
+> Deploi does not ask for orders, customers, discounts, returns or payouts, never reads reports or analytics, and never changes stock quantities. Showing a product on a sales channel
 > (`read_publications`, `write_publications`) is asked for separately, only if you turn that correction on.
 
 **Search terms (max 5, whole words, one idea each):** inventory, overselling, out of stock, store automation, restock
 
 ## 3. Pricing (pricing section only)
 
-`lib/plans` holds the plans. Every seeded plan is a **hypothesis**, so nothing below is approved.
-
-**Recommendation for Saturday: list as "Free to install" with one Free plan, and keep `BILLING_REQUIRED=false`.**
-Why:
-- The Shopify App Pricing path (Partner API read, hosted plan page, plan → entitlements) is built and tested
-  locally only (`tests/merchant/app-store.test.ts`). It has not run against Shopify.
-- A paid plan must show its exact features. Today the commerce plans are defined by library agents that the
-  Shopify app hides.
-- Free avoids requirement 1.2.2 ("accept, decline, request approval again on reinstall") until billing is
-  verified on a development store.
-
-If you choose paid plans instead (**founder approval required for every number**):
-
-| Plan handle (must equal `plans.key`) | Shown name | Price (hypothesis) | Trial | Listing features (only Shopify-visible ones) |
-|---|---|---|---|---|
-| `starter` | Starter | $29 / month (`plans.monthly_price_cents` 2900) | recommend 14 days (seed says 0) | up to 5 agents · 150 agent actions a month · email drafts |
-| `growth` | Growth | $79 / month (7900) | 14 days | up to 12 agents · 500 actions a month |
-| `pro` | Pro | $199 / month (19900) | 14 days | up to 30 agents · 1,500 actions a month |
-
-Then do all of the following:
-1. Create the same plans in Partner Dashboard → App → **Pricing** (Shopify App Pricing). The plan handles must be
-   exactly `starter`, `growth`, `pro`: `recordSubscription` maps a handle to a plan key.
-2. Set `BILLING_REQUIRED=true`, `SHOPIFY_APP_HANDLE`, `SHOPIFY_PARTNER_ID`, `SHOPIFY_PARTNER_APP_ID`,
-   `SHOPIFY_PARTNER_API_TOKEN` in production.
-3. On a development store (charges there are test charges), check: choose, upgrade, downgrade, cancel, then
-   uninstall and reinstall to confirm the plan is asked for again.
+**Free** (founder decision 2026-11-29). Partner Dashboard → Deploi → Pricing → **Free**. `BILLING_REQUIRED=false` and
+the app makes no Billing API calls (`tests/billing/free-at-launch.test.ts`). The paid Store plans ($79 / $199 / $499,
+`lib/pricing/catalog.json`) come as an update after Shopify approves the app; the listing and the app then change together.
 
 ## 4. URLs
 
@@ -141,7 +105,7 @@ inside the real admin, then crop to the app frame. They must show no "synthetic"
 | 2 | Create agent (`/shopify/agents/new?template=inventory_watcher`), authorization step | the readable authorization before Grant | "Readable authorization for a new agent, shown before it is granted" |
 | 3 | Approvals (`/shopify/inbox`) | one drafted change: the setting from On to Off | "A drafted change waiting for approval, showing the setting before and after" |
 | 4 | Agent detail, work log (`/shopify/agents/<id>`) | a Verified change and the permission that allowed it | "Work log entry for a verified change and the permission that allowed it" |
-| 5 | Connections (`/shopify/connections`) | store and mailbox, with permissions | "Store and mailbox connections with what each agent may use" |
+| 5 | Connections (`/shopify/connections`) | the store connection and its permissions | "The store connection and what each agent may use" |
 | 6 (optional) | Weekly summary (`/shopify/weekly`) | the in-app summary | "Weekly summary of what each agent did and what needs attention" |
 
 Feature media: a 1600×900 image with one focal point (the agent card plus the authorization), a solid background,
@@ -189,7 +153,7 @@ review screencast can be all screen recording. Record two cuts if you want a pro
 > 4. **Work log:** on the agent page, every run and change is listed with the permission that allowed it.
 > 5. **Other templates:** Store Health Checker (weekly report) and Supplier Chaser (drafts a restock email to the
 >    supplier address you enter; nothing is sent without approval).
-> 6. **Connections:** shows the store and lets you connect a Gmail or Outlook mailbox (optional; your own account).
+> 6. **Connections:** shows the store connection and the permissions it was installed with.
 > 7. **Privacy:** lists customer data requests Shopify sends (empty on a new store).
 >
 > Email to real recipients is held during review: you see drafts and "would send" states, not delivered mail.

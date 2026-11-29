@@ -6,7 +6,7 @@ Founder decision 2026-11-29 (Decision 5):
 
 - Healthcare, legal and financial businesses get **forced Approval Mode**.
 - Deploi **never** handles patient data.
-- Healthcare waits until forced Approval Mode is built and tested. As of commit `<filled in at close-out>` it is built and tested (`deploi-app/tests/compliance/regulated.test.ts`, 8 tests). Healthcare is still **not a sales target**: the $149 audit excludes it (Decision 2), and no healthcare outreach is planned.
+- Healthcare waits until forced Approval Mode is built and tested. As of commit `370a5c1` it is built and tested (`deploi-app/tests/compliance/regulated.test.ts`, 8 tests). Healthcare is still **not a sales target**: the $149 audit excludes it (Decision 2), and no healthcare outreach is planned.
 
 ## How it is enforced (code, not prompts)
 

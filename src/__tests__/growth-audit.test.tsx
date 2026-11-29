@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import GrowthAudit from '../pages/GrowthAudit'
-import { auditPayload, auditPaymentLink, normalizeWebsite, submitAuditRequest, NOT_AVAILABLE_TEXT } from '../lib/audit'
+import { auditPayload, auditPaymentLink, normalizeWebsite, submitAuditRequest, NOT_AVAILABLE_TEXT, type AuditPayload } from '../lib/audit'
 
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f }
 const ok = { business: 'Lakeside Bikes', website_url: 'lakeside-bikes.example', industry: 'retail', email: 'sam@lakeside-bikes.example', website: '' }
@@ -26,10 +26,10 @@ describe('Growth Audit request (getdeploi.com/growth-audit)', () => {
 
   it('submit: posts to the app; a 422 becomes the polite not-available text', async () => {
     const f = vi.fn(async () => new Response('{"ok":true}', { status: 200 }))
-    await expect(submitAuditRequest({ ...(auditPayload(fd(ok)) as never) }, { fetchImpl: f as never, url: 'https://app.example/api/public/audit-request' })).resolves.toEqual({ ok: true })
+    await expect(submitAuditRequest(auditPayload(fd(ok)) as AuditPayload, { fetchImpl: f as never, url: 'https://app.example/api/public/audit-request' })).resolves.toEqual({ ok: true })
     expect(f).toHaveBeenCalledWith('https://app.example/api/public/audit-request', expect.objectContaining({ method: 'POST' }))
     const refused = vi.fn(async () => new Response('{"ok":false}', { status: 422 }))
-    await expect(submitAuditRequest({ ...(auditPayload(fd(ok)) as never) }, { fetchImpl: refused as never, url: 'https://app.example/x' })).rejects.toThrow(NOT_AVAILABLE_TEXT)
+    await expect(submitAuditRequest(auditPayload(fd(ok)) as AuditPayload, { fetchImpl: refused as never, url: 'https://app.example/x' })).rejects.toThrow(NOT_AVAILABLE_TEXT)
   })
 
   it('the page: terms with no guarantees; choosing healthcare shows "not available yet" and sends nothing', async () => {

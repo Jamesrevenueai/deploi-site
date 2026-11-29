@@ -17,6 +17,10 @@
  *                 in any rolling hour
  *   budgets       this month's spend plus the worst case of this call stays within the agent's and the
  *                 organization's monthly budgets (lib/ai/budgets.ts: staff override, else the plan)
+ *   platform      this month's spend across EVERY organization plus the worst case of this call stays within
+ *                 the platform cap (lib/ai/config.ts platformMonthlyCapUsd: at most PLATFORM_AI_HARD_CAP_USD, $100).
+ *                 Checked under a platform-wide lock taken before the organization lock, so concurrent calls
+ *                 from different organizations cannot overspend together either.
  * The check and a `pending` reservation of the worst-case cost happen under a per-organization lock, so
  * concurrent calls cannot overspend together. After the call the reservation becomes the measured usage:
  * model, input and output tokens, cost from the AI_PRICES table, latency and outcome.
@@ -50,7 +54,7 @@ export type AiRequest<T = unknown> = {
   schema?: AiSchema<T>
   now?: Date
 }
-export type AiRefusal = 'invalid_input' | 'disabled' | 'not_configured' | 'token_cap' | 'org_unavailable' | 'org_stopped' | 'runaway_agent' | 'runaway_case' | 'budget_agent' | 'budget_org' | 'provider_error' | 'invalid_output'
+export type AiRefusal = 'invalid_input' | 'disabled' | 'not_configured' | 'token_cap' | 'org_unavailable' | 'org_stopped' | 'runaway_agent' | 'runaway_case' | 'budget_agent' | 'budget_org' | 'budget_platform' | 'provider_error' | 'invalid_output'
 export type AiResult<T = unknown> =
   | { ok: true; text: string; data: T | undefined; model: string; inputTokens: number; outputTokens: number; costUsd: number; latencyMs: number; usageId: number }
   | { ok: false; code: AiRefusal; reason: string; usageId: number | null }
@@ -115,6 +119,8 @@ export async function aiComplete<T = unknown>(req: AiRequest<T>): Promise<AiResu
   // checks and the reservation under one per-organization lock
   type Gate = { refusal: readonly [AiRefusal, string]; usageId?: undefined } | { refusal?: undefined; usageId: number }
   const gate: Gate = await admin(async (db): Promise<Gate> => {
+    // lock order everywhere: platform, then organization
+    await db.query(`select pg_advisory_xact_lock(hashtextextended($1, 9113))`, ['ai:platform'])
     await db.query(`select pg_advisory_xact_lock(hashtextextended($1, 9113))`, [`ai:${req.orgId}`])
     const org = await db.one<{ deleted_at: string | null }>('select deleted_at::text from agencies where id = $1', [req.orgId])
     if (!org || org.deleted_at) return { refusal: ['org_unavailable', 'the organization does not exist or was deleted'] as const }
@@ -133,6 +139,9 @@ export async function aiComplete<T = unknown>(req: AiRequest<T>): Promise<AiResu
     if (agentSpent + worstCase > budgets.agentUsd) return { refusal: ['budget_agent', `this agent's model budget for the month ($${budgets.agentUsd.toFixed(2)}) would be exceeded (spent $${agentSpent.toFixed(4)})`] as const }
     const orgSpent = await aiSpend(db, req.orgId, null, since)
     if (orgSpent + worstCase > budgets.orgUsd) return { refusal: ['budget_org', `the organization's model budget for the month ($${budgets.orgUsd.toFixed(2)}) would be exceeded (spent $${orgSpent.toFixed(4)})`] as const }
+    const cap = aiConfig.platformMonthlyUsd
+    const platformSpent = Number((await db.one<{ s: string }>(`select coalesce(sum(cost_usd), 0)::text as s from ai_usage where created_at >= $1::date and outcome <> 'refused'`, [since]))?.s ?? 0)
+    if (platformSpent + worstCase > cap) return { refusal: ['budget_platform', `Deploi's platform-wide model budget for the month ($${cap.toFixed(2)}) would be exceeded (spent $${platformSpent.toFixed(4)})`] as const }
     const id = await record(db, { orgId: req.orgId, agentRef: req.agentRef, caseId: req.caseId ?? null, purpose: req.purpose, tier: req.tier, model, outcome: 'pending', costUsd: worstCase, now })
     return { usageId: id! }
   })
@@ -144,7 +153,7 @@ export async function aiComplete<T = unknown>(req: AiRequest<T>): Promise<AiResu
     [gate.usageId, outcome, f.inputTokens, f.outputTokens, f.cost, Date.now() - started, f.reason?.slice(0, 300) ?? null]))
   let reply
   try {
-    reply = await provider({ model, system, input: req.input, maxOutputTokens: maxOut })
+    reply = await provider({ model, system, input: req.input, maxOutputTokens: maxOut, tier: req.tier })
   } catch (e) {
     const reason = e instanceof ProviderError ? e.message : 'the model provider failed'
     await finish('provider_error', { inputTokens: 0, outputTokens: 0, cost: 0, reason })

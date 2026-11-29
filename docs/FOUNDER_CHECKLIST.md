@@ -137,8 +137,12 @@ The two scope lines match the narrowed `shopify.app.production.toml` on this bra
 |---|---|---|
 | `ANTHROPIC_API_KEY` | the key | **Sensitive** |
 | `AI_PROVIDER` | `anthropic` | Plain |
+| `AI_MODEL_ROUTINE` | `claude-haiku-5-5` | Plain |
+| `AI_MODEL_COMPLEX` | `claude-opus-5-5` | Plain |
+| `AI_PRICES` | `{"claude-haiku-5-5":{"input":0.1,"output":0.5},"claude-opus-5-5":{"input":4,"output":20}}` | Plain |
 
-- **Nothing else is required.** The models (`claude-haiku-5-5` for routine work, `claude-opus-5-5` for content and planning), their prices and the $100 platform cap are built into the code. `AI_PLATFORM_MONTHLY_USD` can only *lower* the cap, never raise it.
+- **Why the model names are variables:** the code deliberately contains no model names (a test enforces it). A model with no price is refused, so cost can always be computed.
+- **The $100 platform cap is in the code** (`PLATFORM_AI_HARD_CAP_USD`). `AI_PLATFORM_MONTHLY_USD` can only *lower* it, never raise it.
 - **Preview: add nothing.** Previews stay `AI_PROVIDER=off`.
 
 ## I. Supabase access (anytime, gate)

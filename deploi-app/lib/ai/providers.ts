@@ -6,12 +6,16 @@
  *    model id, the system text, one user message and the output cap; the reply is read from the common
  *    response shapes (content[].text or choices[0].message.content; usage.input_tokens/output_tokens or
  *    prompt_tokens/completion_tokens). Any other shape is a provider error.
+ *  - anthropic: the Anthropic Messages API through the official SDK (@anthropic-ai/sdk), to api.anthropic.com only.
+ *    Thinking is adaptive (always on for the current models); effort is `low` for routine work and `medium` for
+ *    complex work. A refusal (stop_reason "refusal") is a provider error: nothing it returns is used.
  *  - fake: a function the tests install (setFakeProvider). Refused outside tests (aiConfigProblems).
  */
+import Anthropic from '@anthropic-ai/sdk'
 import { assertApprovedHost } from '../net/outbound'
 import { aiConfig } from './config'
 
-export type ProviderRequest = { model: string; system: string; input: string; maxOutputTokens: number }
+export type ProviderRequest = { model: string; system: string; input: string; maxOutputTokens: number; tier?: 'routine' | 'complex' }
 export type ProviderReply = { text: string; inputTokens: number | null; outputTokens: number | null }
 export type Provider = (req: ProviderRequest) => Promise<ProviderReply>
 
@@ -57,8 +61,42 @@ const httpProvider: Provider = async req => {
   } finally { clearTimeout(timer) }
 }
 
+export const ANTHROPIC_API_URL = 'https://api.anthropic.com'
+type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+let anthropicFetch: FetchLike | null = null
+/** Tests only: answer the Anthropic SDK's HTTP requests without the network. */
+export function setAnthropicFetch(f: FetchLike | null) { anthropicFetch = f }
+
+const anthropicProvider: Provider = async req => {
+  assertApprovedHost(`${ANTHROPIC_API_URL}/v1/messages`, 'ai')
+  const key = aiConfig.anthropicApiKey
+  if (!key) throw new ProviderError('the Anthropic key is not configured')
+  const client = new Anthropic({ apiKey: key, baseURL: ANTHROPIC_API_URL, timeout: aiConfig.timeoutMs, maxRetries: 1, ...(anthropicFetch ? { fetch: anthropicFetch } : {}) })
+  try {
+    const res = await client.messages.create({
+      model: req.model,
+      max_tokens: req.maxOutputTokens,
+      system: req.system,
+      thinking: { type: 'adaptive' },
+      output_config: { effort: req.tier === 'complex' ? 'medium' : 'low' },
+      messages: [{ role: 'user', content: req.input }],
+    })
+    if (res.stop_reason === 'refusal') throw new ProviderError('the model declined this request')
+    const text = res.content.map(b => (b.type === 'text' ? b.text : '')).join('')
+    const u = res.usage
+    const inputTokens = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0)
+    return { text, inputTokens, outputTokens: u.output_tokens ?? null }
+  } catch (e) {
+    if (e instanceof ProviderError) throw e
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ProviderError('the model provider timed out')
+    if (e instanceof Anthropic.APIError) throw new ProviderError(`the model provider answered ${e.status ?? 0}`, e.status ?? 0)
+    throw new ProviderError('the model provider could not be reached')
+  }
+}
+
 export function currentProvider(): Provider | null {
   const mode = aiConfig.provider
+  if (mode === 'anthropic') return anthropicProvider
   if (mode === 'http') return httpProvider
   if (mode === 'fake') return fake
   return null

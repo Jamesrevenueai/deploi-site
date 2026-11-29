@@ -1,5 +1,65 @@
 # Deploi assessment: product, engineering, connectors, money, competition
 
+## Update 2026-11-29 (second run): founder decisions applied
+
+The founder's decisions, as final:
+1. The Shopify app launches **free** with 3 agents: Inventory Watcher, Supplier Chaser and Store Health Checker.
+2. The **$149 Growth Audit** is approved and delivered by hand. It has a 7-day refund and a 60-day credit, and excludes healthcare, legal and financial businesses.
+3. **Anthropic** is the production model provider, with a HARD **$100/month** cap enforced in code.
+4. There is **one catalog**: Store $79/$199/$499, Growth as an add-on, and Office plans unchanged.
+5. **Regulated industries** run in forced Approval Mode, and no patient data is ever taken in. Healthcare waits until that is built and tested.
+6. The care-table archive is **kept 30 more days**.
+7. **QuickBooks and Outlook are deferred.**
+
+| Decision | What changed | Evidence |
+|---|---|---|
+| 1 | The Shopify listing uses §1B (3 live agents). The pricing page says "Free during launch" and names the 3 launch agents | `docs/SHOPIFY_SUBMISSION.md`; site `src/lib/pricing.ts`; commit `6b98162` |
+| 2 | Catalog `growth.audit`; page getdeploi.com/growth-audit; `POST /api/public/audit-request` + migration 068; delivery kit in `docs/growth-audit/` | commits `6b98162`, `bbe03aa`; `tests/api/audit-request.test.ts` 3/3; site `growth-audit.test.tsx` |
+| 3 | `AI_PROVIDER=anthropic` runs through the official SDK inside the existing gateway. The platform-wide cap `AI_PLATFORM_MONTHLY_USD` defaults to $100 and can never exceed it. It is checked under a platform lock before every call | commit `46f9cf8`; `tests/platform/ai-cap.test.ts` |
+| 4 | `catalog.json` v3 (`store.launch`, `growth.addOn` at $149/month, `growth.audit`). The app plan page and the site read it | `tests/pricing/catalog.test.ts` 4/4 |
+| 5 | Migration 067 `agencies.industry_class`, declared at /start. `lib/compliance/industry.ts` enforces forced Approval Mode in 5 places, and healthcare gets no packs and no mailbox or calendar reads, plus a `health_privacy` check | commits `f777f06`, `2740d05`; `tests/compliance/industry.test.ts` 6/6 |
+| 6 | `drop` refuses before 60 days; the earliest drop date is now **2026-12-29** | `scripts/archive-care-tables.ts` `MIN_AGE_DAYS = 60`; the rehearsal prints "the archive is kept for 60 days" |
+| 7 | No integration is named in the listing or the reviewer instructions; the Shopify app does not offer Outlook | `tests/merchant/app-store.test.ts`; `tests/shopify/embedded-gating.test.ts` |
+
+**C7: the 11 conflicts, and where each now stands**
+
+| Brief § | Fix | Status |
+|---|---|---|
+| §6, §47 healthcare first | Sequence these after the lock exists | **Lock built** (decision 5). Healthcare Growth still waits for its test pass on real data |
+| §8, §38 autonomous mode | Unavailable when the organization is regulated | **Enforced**: `modeFor`, `effectiveMode`, `setMode`, `authorizeAgentAction` (code `regulated`), `agents/run.ts` |
+| §12 ABA example queries | Content topics only, never lead data | **Enforced**: no lead intake for healthcare (`orgPacks` returns none) |
+| §14 "appropriate review" | Mandatory approval | **Enforced** (as §8) |
+| §16 review replies | Approval required, plus the `health_privacy` check | **Built**: `healthPrivacyViolations`. Approval is forced by the lock. Review replies themselves are not built yet |
+| §17 autonomous social publishing | Approval only | **Enforced** by the lock; publishing is not built |
+| §18 sales follow-up | Excluded for healthcare | **Enforced**: no packs for healthcare |
+| §27, §28 CRM and Gmail reading | Excluded for healthcare | **Enforced**: no packs, and `startConnect` refuses read, inbox and calendar |
+| §31 CMS/NPI outreach | Consent rule, no patient targeting | **Policy**: `docs/growth-audit/OUTREACH.md` excludes healthcare from outreach |
+| §42 "primarily" public data | Only public data | **Policy + design**: the Growth v0 plan reads public pages only and blocks patient-portal paths |
+| §48 ClaimYours | Public site and aggregate analytics only | **Policy**: unchanged; nothing in this run touches ClaimYours |
+
+**Still open from A5:**
+- **Production gate.** The encryption key is NOT missing: `CREDENTIALS_ENCRYPTION_KEY` and `CREDENTIALS_KEY_ID` are on Production, and the code reads exactly those names.
+- **Rotations.** The Vercel bypass rotation and the Deploi (dev) client secret rotation have not been confirmed.
+- **Resend.** The records **resolve** now (DNS lookup 2026-11-29); verification in the Resend dashboard has not been confirmed.
+- **Migrations.** The pending production migrations are now **058–068**, an 11-file list based on the repo record. They are not checked against the database, because Supabase rejects the saved token (401).
+- **Preview database.** It is reachable (dev-store harness `status` ok).
+
+**H6 recount (2026-11-29, second run).** Three capabilities moved from "minor development" to "already functional": the
+regulated-tenant lock, pricing-page consistency, and the audit request intake (form + API). The production LLM stays under
+"paid infrastructure": the code is wired and capped, but it needs the founder's API key.
+
+| Bucket | Before | Now |
+|---|---|---|
+| Already functional | 17 | **20** |
+| Requires minor development | 10 | **7** (audit v0 technical checks, PSI/CrUX, Listing Writer + AI Visibility live wiring, business-fact store, `website` platform type, IndexNow, Wikidata/GDELT) |
+| Requires substantial development | 8 | 8 |
+| Requires external approval | 7 | 7 |
+| Requires paid infrastructure | 5 | 5 (the production LLM: code done, key pending) |
+| Requires human-assisted delivery | 5 | 5 (the $149 audit now has its kit) |
+| Not currently feasible | 5 | 5 |
+
+---
+
 Date: 2026-11-29. Read-only run. This file is the only change. Nothing was deployed, migrated or configured.
 
 ## How to read this
@@ -157,7 +217,7 @@ Everything below is REPO: `docs/FINISH_LEDGER.md` §4, §5, §11 (2026-11-22) an
 **Not created or not done:**
 - The production Shopify app "Deploi" has not been created; the CLI service account was refused.
 - Pending production migrations: 058 to 066.
-- The care-table archive is due to be dropped **on or after 2026-11-29 (today)**. REPO: `main:deploi-app/docs/PRODUCTION-LAUNCH-2026-10-30.md` "TODO". This run did not touch it.
+- The care-table archive was due to be dropped **on or after 2026-11-29**; extended to **2026-12-29** (update above). REPO: `main:deploi-app/docs/PRODUCTION-LAUNCH-2026-10-30.md` "TODO". This run did not touch it.
 
 ## A6. Things the brief or your rules assume that the repo contradicts
 

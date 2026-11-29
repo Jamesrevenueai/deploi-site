@@ -1,8 +1,14 @@
 # Shopify App Store submission package: "Deploi"
 
-Prepared 2026-11-24. Paste-ready copy lives in `docs/SHOPIFY_LISTING.md` (app name, URLs, scopes, data use); this file
-adds the AI Visibility–led listing copy, keywords, screenshots, demo video script, reviewer instructions and the
-self-audit. **Status: NOT ready to submit.** The self-audit (§7) has 6 FAILs; each names who fixes it.
+Prepared 2026-11-24, updated 2026-11-29 with the founder's decisions. Paste-ready copy lives in `docs/SHOPIFY_LISTING.md`
+(app name, URLs, scopes, data use); this file adds the listing copy, keywords, screenshots, demo video script, reviewer
+instructions and the self-audit. **Status: NOT ready to submit.** The self-audit (§7) has 5 FAILs (6 on 2026-11-24); each
+names who fixes it.
+
+**Founder decisions (2026-11-29):** the app launches **free**; paid Store plans come as an update after approval. Submit
+with **3 agents only** (Inventory Watcher, Supplier Chaser, Store Health Checker), so **§1B is the copy to submit**; §1A
+waits for a post-approval update. The deferred integrations (decision 7) appear nowhere in the listing or the reviewer
+instructions (guarded by `tests/merchant/app-store.test.ts`).
 
 ## 0. Read first: what the app actually shows inside Shopify at launch
 
@@ -16,7 +22,7 @@ So there are two versions of the listing below:
 - **§1A (requested): leads with AI Visibility.** Use it only after AI Visibility is reachable in the embedded app.
   AI Visibility needs no protected scopes (`agent-library.json`: `protectedScopes: []`), so it is the cheapest one to
   turn on: it needs the live store reader wired and the agent marked `shopifyReady`.
-- **§1B (submit-safe today): leads with what is live.**
+- **§1B (submit-safe today): leads with what is live. This is the one to submit (decision 2026-11-29).**
 
 ## 1A. Listing copy, AI Visibility first (use when AI Visibility is live in the app)
 
@@ -123,20 +129,20 @@ app at app.getdeploi.com uses an emailed one-time sign-in link, with no password
 | 1 | Production app exists, separate from the dev app | **FAIL** | CLI service account refused: "User does not have access to create_app". Founder creates "Deploi" in the Dev Dashboard (FOUNDER_ACTIONS §A). `deploi-app/shopify.app.production.toml` is ready to link and deploy. |
 | 2 | IP allowlist set (required for public apps since 2026-11-20) | **FAIL** | UI-only setting. Founder sets ASN 16509 + 14618, country US, Run test, on Deploi and Deploi (dev) (FOUNDER_ACTIONS §B). |
 | 3 | Production has the Shopify keys | **FAIL** | `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SHOPIFY_API_VERSION`, `SHOPIFY_APP_HANDLE` missing (docs/ENV_PREFLIGHT.md). |
-| 4 | Listing describes only what the app does | **FAIL for §1A / PASS for §1B** | AI Visibility is not in the embedded app yet (§0). |
-| 5 | Works end to end on a development store | **FAIL (blocked)** | Dev-store harness reaches its database: "tenant/user postgres.bhddgjcefwasdyrrfptc not found". The preview Supabase project looks paused or removed. Founder restores it. |
-| 6 | Screenshots from the real app with real data | **FAIL** | Six 1600 × 900 drafts exist (§3); retake on the dev store after #5. |
+| 4 | Listing describes only what the app does | PASS | Founder decision 2026-11-29: submit §1B, the 3 live agents. §1A waits for an update |
+| 5 | Works end to end on a development store | **FAIL (blocked)** | Preview database restored and reachable (harness `status` ok, 2026-11-29). Blocked on the Preview `SHOPIFY_API_SECRET` (fingerprint `0b74592c97`, Shopify's is `a56713f218`): founder step A |
+| 6 | Screenshots from the real app with real data | **FAIL** | Six 1600 × 900 drafts exist (§3); retake on james-jwtftl1e after #5, showing only the 3 launch agents |
 | 7 | Embedded with the latest App Bridge (first script, from cdn.shopify.com) | PASS | `e2e/embedded.spec.ts` 4/4 (2026-11-24) |
 | 8 | Session-token auth; a wrong token is refused | PASS | `e2e/embedded.spec.ts` "wrong secret is refused" |
 | 9 | Shopify-managed install, no legacy flow | PASS | `shopify.app.production.toml` (no `use_legacy_install_flow`) |
 | 10 | Mandatory privacy webhooks (`customers/data_request`, `customers/redact`, `shop/redact`) | PASS | Declared in the TOML; HMAC-verified, unsigned → 401 (`tests/shopify/webhooks.test.ts`) |
 | 11 | `app/uninstalled` handled | PASS | Declared; handler covered in `tests/merchant/shopify-routes.test.ts` |
-| 12 | Minimum scopes; no protected customer data requested | PASS | `read_products, write_products, read_inventory, read_locations, read_discounts`; optional publications asked for at runtime |
+| 12 | Scopes match the agents; protected customer data declared | PASS | 13 scopes for the 12 library agents (TOMLs, 2026-11-24); protected customer data Level 1 + Level 2 (name, email) saved by the founder; `docs/app-store/PROTECTED-CUSTOMER-DATA.md` |
 | 13 | Charges only through Shopify (no outside payment for Shopify merchants) | PASS | Free at launch; Stripe refuses Shopify-billed stores (`use_shopify_billing`); `tests/billing/free-at-launch.test.ts` 6/6 |
-| 14 | Pricing in listing matches the app | PASS (listing) / **check** (site) | Listing: Free. getdeploi.com/pricing shows the future paid Store plans; reviewers may compare. Decide whether the site shows "Free during launch" until billing is on. |
+| 14 | Pricing in listing matches the app and the site | PASS (code) | Listing: Free. The new site reads "Free during launch" from the one catalog (commit `6b98162`, site tests 80/80). Live getdeploi.com still shows the old pilot prices until the release (gate) |
 | 15 | Privacy policy, terms, support URLs live | PASS | §6 |
 | 16 | App name consistent (≤ 30 chars, no "Shopify") | PASS | "Deploi" in the TOML and listing |
 | 17 | Frame limited to the admin (CSP `frame-ancestors`) | PASS | `e2e/embedded.spec.ts` |
 | 18 | Accessible admin UI | PASS | axe 0 violations on the app screens (2026-11-23, `proof/rebuild-2026-11-23/app/axe.json`) |
 | 19 | Demo video | TODO | Script in §4; record after #5 |
-| 20 | Support contact answers | **check** | support@getdeploi.com: Resend/DNS for getdeploi.com not verified yet (FOUNDER_ACTIONS §3) |
+| 20 | Support contact answers | **check** | Resend records resolve (DKIM `resend._domainkey`, `rsend` MX/SPF, DMARC p=reject; DNS lookup 2026-11-29). Inbound mail for getdeploi.com goes through Mailgun: founder sends a test email to support@getdeploi.com |

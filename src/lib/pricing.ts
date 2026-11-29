@@ -9,19 +9,23 @@ type OfficePlanRaw = { key: string; name: string; monthlyCents: number; actions:
 export type Catalog = {
   version: number
   currency: string
-  store: { trialDays: number; yearlyMonthsFree: number; overage: { unitActions: number; priceCents: number }; plans: StorePlanRaw[] }
+  store: { trialDays: number; yearlyMonthsFree: number; overage: { unitActions: number; priceCents: number }; plans: StorePlanRaw[]; launch: { status: 'free_during_launch' | 'paid'; note: string; agents: string[] } }
   office: {
     trialDays: number; yearlyMonthsFree: number; bundleDiscountPercent: number
     overage: { unitActions: number; actionPriceCents: number; unitTexts: number; textPriceCents: number }
     setup: { priceCents: number; plans: string[]; includedIn: string[] }
     plans: OfficePlanRaw[]
   }
+  growth: {
+    addOn: { key: string; name: string; monthlyCents: number; status: 'in_development' | 'available'; with: string[]; job: string }
+    audit: { key: string; name: string; priceCents: number; deliveryDays: number; creditDays: number; delivery: string; refund: string; excludedClasses: string[] }
+  }
 }
 
 export const CATALOG = raw as Catalog
 
 export type Product = 'store' | 'office'
-export type ShownPlan = { key: string; name: string; badge: string; price: string; actions: string; who: string; feats: string[]; hot: boolean }
+export type ShownPlan = { key: string; name: string; badge: string; price: string; actions: string; who: string; feats: string[]; hot: boolean; later?: boolean }
 
 /** $79, $199, $5 … (whole dollars; cents shown only when there are any). */
 export const dollars = (cents: number) => `$${cents % 100 === 0 ? (cents / 100).toLocaleString('en-US') : (cents / 100).toFixed(2)}`
@@ -38,13 +42,17 @@ function storePlans(): ShownPlan[] {
   const plans = CATALOG.store.plans
   const starter = byKey(plans, 'starter'), growth = byKey(plans, 'growth'), pro = byKey(plans, 'pro')
   const base = (p: StorePlanRaw) => ({ key: p.key, name: p.name, price: dollars(p.monthlyCents), actions: `${n(p.actions)} actions / month` })
+  // While the Shopify app is free during launch, the paid plans are shown as what comes after Shopify's approval: no
+  // checkout, and agents that are not live yet are named as coming in an update.
+  const later = CATALOG.store.launch.status === 'free_during_launch'
+  const soon = later ? ' (coming in an update)' : ''
   return [
-    { ...base(starter), badge: 'New stores', who: 'For stores getting their first agents to work.', hot: false,
-      feats: [`${starter.agents.length} core agents: orders, inventory, support, listings, suppliers, insights, store health`, customAgents(starter.customAgents), 'Text and voice chat with every agent', 'Weekly time-saved report'] },
-    { ...base(growth), badge: 'Most popular', who: 'For growing stores that want most of the work handled.', hot: true,
-      feats: [`Everything in ${starter.name}`, '+ Returns, Campaign, Promo Manager, Payout & Fees agents', customAgents(growth.customAgents), 'Agent updates by text to your phone', 'Priority support'] },
-    { ...base(pro), badge: 'High volume', who: 'For established brands running the full library.', hot: false,
-      feats: ['Every agent, including AI Visibility', customAgents(pro.customAgents), pro.stores == null ? 'Multiple stores' : `Up to ${pro.stores} stores`, 'Live onboarding call', 'Dedicated success manager'] },
+    { ...base(starter), badge: later ? 'After approval' : 'New stores', who: 'For stores getting their first agents to work.', hot: false, later,
+      feats: ['Inventory Watcher, Supplier Chaser, Store Health Checker', `Order, support, listing and insight agents${soon}`, customAgents(starter.customAgents), 'Weekly summary of what each agent did'] },
+    { ...base(growth), badge: later ? 'After approval' : 'Most popular', who: 'For growing stores that want most of the work handled.', hot: false, later,
+      feats: [`Everything in ${starter.name}`, `Returns, Campaign, Promo Manager, Payout & Fees agents${soon}`, customAgents(growth.customAgents), 'Priority support'] },
+    { ...base(pro), badge: later ? 'After approval' : 'High volume', who: 'For established brands running the full library.', hot: false, later,
+      feats: [`Every agent, including AI Visibility${soon}`, customAgents(pro.customAgents), pro.stores == null ? 'Multiple stores' : `Up to ${pro.stores} stores`, 'Live onboarding call'] },
   ]
 }
 
@@ -81,3 +89,18 @@ export const OVERAGE: Record<Product, { title: string; text: string }> = {
 }
 export const BUNDLE_TEXT = `Run both and save ${CATALOG.office.bundleDiscountPercent}% on the Office plan. Pay yearly and get ${CATALOG.office.yearlyMonthsFree} months free.`
 export const TRIAL_DAYS = CATALOG.store.trialDays
+
+/** The Shopify app while it is free during launch: the three agents that ship first. */
+export const STORE_LAUNCH = {
+  free: CATALOG.store.launch.status === 'free_during_launch',
+  note: CATALOG.store.launch.note,
+  agents: ['Inventory Watcher', 'Supplier Chaser', 'Store Health Checker'],
+}
+
+/** The Growth add-on and the hand-delivered audit (catalog.growth). */
+const g = CATALOG.growth
+export const GROWTH_ADDON = { name: g.addOn.name, price: dollars(g.addOn.monthlyCents), available: g.addOn.status === 'available', job: g.addOn.job }
+export const GROWTH_AUDIT = {
+  name: g.audit.name, price: dollars(g.audit.priceCents), deliveryDays: g.audit.deliveryDays, creditDays: g.audit.creditDays,
+  delivery: g.audit.delivery, refund: g.audit.refund, excludedClasses: g.audit.excludedClasses,
+}

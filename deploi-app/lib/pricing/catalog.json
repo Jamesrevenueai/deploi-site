@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-11-22",
+  "updated": "2026-11-29",
   "currency": "USD",
   "action": {
     "definition": "One completed step that changes something outside Deploi: an email or text sent, an order, product or inventory updated, an invoice or purchase order drafted or sent, or a CRM record written.",
@@ -76,7 +76,16 @@
           "ai_visibility"
         ]
       }
-    ]
+    ],
+    "launch": {
+      "status": "free_during_launch",
+      "note": "The Shopify app is free during launch. The paid Store plans start with an app update after Shopify approves the app.",
+      "agents": [
+        "inventory_watcher",
+        "supplier_chaser",
+        "store_health_checker"
+      ]
+    }
   },
   "office": {
     "billedVia": "stripe",
@@ -169,5 +178,32 @@
       }
     ]
   },
-  "limitsNote": "null means unlimited. Office Solo has no crew dispatch (Dispatch Coordinator is Team and up)."
+  "limitsNote": "null means unlimited. Office Solo has no crew dispatch (Dispatch Coordinator is Team and up).",
+  "growth": {
+    "addOn": {
+      "key": "growth",
+      "name": "Growth employee",
+      "monthlyCents": 4900,
+      "status": "in_development",
+      "with": [
+        "store",
+        "office"
+      ],
+      "job": "Checks your website every week (speed, search basics, contact paths, Google Business Profile presence), drafts the exact fixes, and changes nothing without your approval."
+    },
+    "audit": {
+      "key": "growth_audit",
+      "name": "Deploi Growth Audit",
+      "priceCents": 14900,
+      "deliveryDays": 7,
+      "creditDays": 60,
+      "delivery": "Hand-delivered by our team while the Growth employee is in development.",
+      "refund": "Full refund if it is not delivered within 7 days of payment.",
+      "excludedClasses": [
+        "healthcare",
+        "legal",
+        "financial"
+      ]
+    }
+  }
 }

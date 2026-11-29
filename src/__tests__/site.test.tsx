@@ -44,7 +44,7 @@ describe('navigation', () => {
     expect(NAV_LINKS.map(l => [l.to, l.label])).toEqual([['/#crew', 'Agents'], ['/#how', 'How it works'], ['/#office', 'Office'], ['/#pricing', 'Pricing'], ['/#faq', 'FAQ']])
     for (const l of NAV_LINKS) expect(screen.getByRole('link', { name: l.label })).toHaveAttribute('href', l.to)
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', `${env.appUrl}/login`)
-    expect(screen.getByRole('link', { name: 'Start 14-day trial' })).toHaveAttribute('href', '/signup')
+    expect(screen.getByRole('link', { name: 'Get started free' })).toHaveAttribute('href', '/signup')
     for (const p of ['/signup', '/']) expect(PAGES).toContain(p)
   })
 })

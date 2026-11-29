@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { css } from '../lib/css'
 import { env } from '../lib/env'
-import { TRIAL_DAYS } from '../lib/pricing'
 
 /** Header links: sections of the homepage (design-ref/site-home.html). From other pages they go to `/#section`. */
 export const NAV_LINKS = [
@@ -11,7 +10,7 @@ export const NAV_LINKS = [
   { to: '/#pricing', label: 'Pricing' },
   { to: '/#faq', label: 'FAQ' },
 ]
-export const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day trial`
+export const TRIAL_LABEL = 'Get started free'
 /** The Shopify App Store listing is not live yet: every trial / install button goes to the sign-up page. */
 export const TRIAL_HREF = '/signup'
 export const LOGIN_HREF = () => `${env.appUrl}/login`

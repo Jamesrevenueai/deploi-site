@@ -108,3 +108,17 @@ describe('release rollback order', () => {
     expect(laterApplied(['20261031000001_signup_trust_hotfix.sql', ...SETS['2026-11-04'].files], SETS['2026-11-04'])).toEqual([])
   })
 })
+
+describe('2026-11-29 release migration set', () => {
+  it('lists exactly the 2026-11-29 migrations on disk, in order, each with a rollback, and needs the 2026-11-22 release applied', async () => {
+    const { readdirSync, existsSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const { RELEASE_2026_11_29, RELEASE_2026_11_22, SETS, setFrom, laterApplied } = await import('../../scripts/launch-migrations')
+    const dir = join(__dirname, '..', '..', 'supabase')
+    expect(RELEASE_2026_11_29).toEqual(readdirSync(join(dir, 'migrations')).filter(f => f.startsWith('20261129')).sort())
+    for (const f of RELEASE_2026_11_29) expect(existsSync(join(dir, 'rollback', f.replace(/\.sql$/, '.down.sql'))), f).toBe(true)
+    expect(SETS['2026-11-29'].prereq).toBe(RELEASE_2026_11_22[RELEASE_2026_11_22.length - 1])
+    expect(setFrom(['--set=2026-11-29']).files).toBe(RELEASE_2026_11_29)
+    expect(laterApplied([...RELEASE_2026_11_22, RELEASE_2026_11_29[0]], SETS['2026-11-22'])).toEqual([RELEASE_2026_11_29[0]])
+  })
+})

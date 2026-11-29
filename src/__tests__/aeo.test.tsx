@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { analyze, visibleText, jsonLdTypes } from '../lib/aeo-checks'
 import Aeo, { Report, requestCheck } from '../pages/Aeo'
-import handler, { originOf, allowIp } from '../../api/aeo-check'
+import handler, { originOf, allowIp } from '../../api-src/aeo-check'
 
 const para = 'We repair and install air conditioners and furnaces across Dayton, Kettering and Beavercreek. Same-day service, upfront prices and licensed technicians. '.repeat(12)
 const GOOD = `<!doctype html><html lang="en"><head><title>AC Repair in Dayton, OH · Cool Air HVAC</title>
@@ -114,3 +114,4 @@ describe('/aeo page', () => {
     expect(down.ok).toBe(false)
   })
 })
+

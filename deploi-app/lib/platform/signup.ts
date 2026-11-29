@@ -10,15 +10,19 @@ import { EngineError } from '../engine/errors'
 import type { Session } from '../session'
 import { setAppMetadata } from '../supabase/admin-api'
 import { validTimezone } from '../library/onboarding'
+import { declareIndustry, isIndustryClass } from '../compliance/industry'
 
 export type CreatedOrg = { orgId: string; created: boolean; appMetadata: 'recorded' | 'skipped' | 'failed' | 'unchanged' }
 
-export async function createOwnOrganization(session: Session, input: { name: unknown; timezone?: unknown }): Promise<CreatedOrg> {
+/** `industry` (general | healthcare | legal | financial) is the owner's self-declaration; healthcare, legal and financial
+ *  organizations run in forced Approval Mode (lib/compliance/industry.ts). */
+export async function createOwnOrganization(session: Session, input: { name: unknown; timezone?: unknown; industry?: unknown }): Promise<CreatedOrg> {
   if (session.role !== 'client') throw new EngineError('forbidden', 'Deploi staff accounts do not own a customer organization')
   const name = typeof input.name === 'string' ? input.name.trim().replace(/\s+/g, ' ') : ''
   if (!name || name.length > 120) throw new EngineError('invalid_input', 'business name must be 1 to 120 characters')
   const tz = typeof input.timezone === 'string' && input.timezone.trim() ? input.timezone.trim() : 'UTC'
   if (!validTimezone(tz)) throw new EngineError('invalid_input', 'choose a valid time zone')
+  if (input.industry !== undefined && input.industry !== null && input.industry !== '' && !isIndustryClass(input.industry)) throw new EngineError('invalid_input', 'choose the kind of business')
   const r = await admin(async db => {
     const p = await db.one<{ agency_id: string | null }>('select agency_id from profiles where id = $1 for update', [session.uid])
     if (!p) throw new EngineError('not_found', 'no profile for this sign-in')
@@ -28,7 +32,8 @@ export async function createOwnOrganization(session: Session, input: { name: unk
     const org = (await db.one<{ id: string }>(`insert into agencies (name, state, timezone, org_type, onboarding) values ($1, '', $2, 'merchant', $3) returning id`,
       [name, tz, JSON.stringify({ wizard })]))!
     await db.query(`update profiles set agency_id = $2, org_role = 'owner' where id = $1`, [session.uid, org.id])
-    await audit(db, { orgId: org.id, entityType: 'org', entityId: org.id, event: 'org.created', actor: `user:${session.email}`, detail: { owner: session.uid, source: 'sign_up' } })
+    if (isIndustryClass(input.industry)) await declareIndustry(db, org.id, input.industry, `user:${session.email}`)
+    await audit(db, { orgId: org.id, entityType: 'org', entityId: org.id, event: 'org.created', actor: `user:${session.email}`, detail: { owner: session.uid, source: 'sign_up', industry: isIndustryClass(input.industry) ? input.industry : null } })
     return { orgId: org.id, created: true }
   })
   if (!r.created) return { ...r, appMetadata: 'unchanged' }

@@ -19,7 +19,7 @@ pricing section, including images and the icon. No Shopify trademarks in graphic
 | Categories | Primary: **Store management → Operations**. Secondary: **Inventory management** | Confirm the exact names in the form's category picker (they change). |
 | Sales channel requirement | **Online Store not required** | The app never touches the storefront or theme. |
 | Geographic requirements | None | |
-| Integrations (max 6) | Gmail, Microsoft Outlook | Optional mailbox connection under Connections. QuickBooks is **not** shown in the Shopify app, so don't list it. |
+| Integrations (max 6) | **Leave empty** | Founder decision 7 (2026-11-29, `docs/DEPLOI_ASSESSMENT.md`): no integrations are named in the listing or the reviewer instructions. The embedded app offers no deferred mailbox, and none this server has no keys for. |
 
 ## 2. Text
 
@@ -141,7 +141,7 @@ inside the real admin, then crop to the app frame. They must show no "synthetic"
 | 2 | Create agent (`/shopify/agents/new?template=inventory_watcher`), authorization step | the readable authorization before Grant | "Readable authorization for a new agent, shown before it is granted" |
 | 3 | Approvals (`/shopify/inbox`) | one drafted change: the setting from On to Off | "A drafted change waiting for approval, showing the setting before and after" |
 | 4 | Agent detail, work log (`/shopify/agents/<id>`) | a Verified change and the permission that allowed it | "Work log entry for a verified change and the permission that allowed it" |
-| 5 | Connections (`/shopify/connections`) | store and mailbox, with permissions | "Store and mailbox connections with what each agent may use" |
+| 5 | Connections (`/shopify/connections`) | the store connection and its last check | "Connect your store once; Deploi checks it continuously" |
 | 6 (optional) | Weekly summary (`/shopify/weekly`) | the in-app summary | "Weekly summary of what each agent did and what needs attention" |
 
 Feature media: a 1600×900 image with one focal point (the agent card plus the authorization), a solid background,
@@ -189,7 +189,7 @@ review screencast can be all screen recording. Record two cuts if you want a pro
 > 4. **Work log:** on the agent page, every run and change is listed with the permission that allowed it.
 > 5. **Other templates:** Store Health Checker (weekly report) and Supplier Chaser (drafts a restock email to the
 >    supplier address you enter; nothing is sent without approval).
-> 6. **Connections:** shows the store and lets you connect a Gmail or Outlook mailbox (optional; your own account).
+> 6. **Connections:** shows your store's connection and when Deploi last checked it.
 > 7. **Privacy:** lists customer data requests Shopify sends (empty on a new store).
 >
 > Email to real recipients is held during review: you see drafts and "would send" states, not delivered mail.

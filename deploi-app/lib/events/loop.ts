@@ -32,6 +32,7 @@
  * loop's case themselves.
  */
 import { admin, type Db } from '../db'
+import { orgIndustry } from '../compliance/industry'
 import { modeFor, isMoneyAction, type ActionMode } from '../autonomy'
 import { openCase, transitionCase, recordAction, resolveCase, addNote, registerCaseKind } from '../cases'
 import { EngineError } from '../engine/errors'
@@ -171,6 +172,8 @@ async function setLoop(id: string, fields: Record<string, unknown>, now: Date) {
  */
 export async function effectiveMode(db: Db, orgId: string, actionType: string, autonomy: AgentAutonomy | null): Promise<ActionMode> {
   if (isMoneyAction(actionType)) return 'ask_first'
+  // the regulated-industry lock comes before the agent's own level (lib/compliance/industry.ts)
+  if ((await orgIndustry(db, orgId)).regulated) return 'ask_first'
   if (autonomy) return autonomy === 'ask_first' ? 'ask_first' : 'act_and_tell'
   return modeFor(db, orgId, actionType)
 }

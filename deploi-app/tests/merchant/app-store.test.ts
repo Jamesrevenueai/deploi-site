@@ -53,6 +53,13 @@ describe('Shopify App Pricing: subscription status from the Partner API', () => 
   })
 })
 
+describe('listing copy: founder decisions of 2026-11-29', () => {
+  const files = ['docs/app-store/LISTING.md', '../docs/SHOPIFY_LISTING.md', '../docs/SHOPIFY_SUBMISSION.md']
+  it('no deferred integration (QuickBooks, Outlook) is named in the listing or the reviewer instructions', () => {
+    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toMatch(/quickbooks|outlook/i)
+  })
+})
+
 describe('tokens: expiring offline tokens only', () => {
   it('both the token exchange and the authorization-code fallback ask for expiring tokens', async () => {
     const f = fakeFetch(() => ({ status: 200, body: { access_token: 'shpat_x', scope: 'read_products', expires_in: 3600, refresh_token: 'shprt_x', refresh_token_expires_in: 7776000 } }))

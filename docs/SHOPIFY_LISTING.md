@@ -19,7 +19,7 @@ testimonials, no prices outside the pricing section, no Shopify trademarks in im
 | Primary language | English |
 | Category | Store management → Operations (secondary: Inventory management). Confirm the exact names in the picker |
 | Online Store required | No |
-| Integrations (6) | Microsoft Outlook, Gmail (optional mailbox for alert and supplier emails) |
+| Integrations (6) | **Leave empty** (founder decision 7, 2026-11-29) |
 
 ## 2. Text
 
@@ -83,7 +83,7 @@ the development store james-jwtftl1e inside the real admin**: the app has not be
 | 1 | `listing-overview.png` | Overview listing products that keep selling when out of stock, each with its evidence |
 | 2 | `listing-agents.png` | Agent templates: choose one and read exactly what it may do before you grant it |
 | 3 | `listing-issues.png` | An issue with the drafted change, before and after, waiting for your approval |
-| 4 | `listing-connections.png` | Your store and an optional mailbox, with what each agent may use |
+| 4 | `listing-connections.png` | Connect your store once; Deploi checks it continuously |
 
 ## 6. Testing instructions for the reviewer (paste into the submission form)
 

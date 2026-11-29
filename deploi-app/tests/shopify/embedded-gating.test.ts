@@ -27,6 +27,7 @@ import { GET as agentsGet, POST as agentsPost } from '../../app/api/store/agents
 import { GET as poGet } from '../../app/api/store/purchase-orders/route'
 import { POST as competitorCheck } from '../../app/api/store/competitors/check/route'
 import { GET as privacyGet } from '../../app/api/store/privacy/route'
+import { GET as emailAccountsGet, POST as emailAccountsPost } from '../../app/api/store/email/accounts/route'
 
 const ROOT = path.resolve(__dirname, '../..')
 const APP = path.join(ROOT, 'app/shopify')
@@ -179,6 +180,17 @@ describe.skipIf(!ready)('embedded app: the store API refuses hidden features to 
     expect(json.buildYourOwn.allowed).toBe(false)
     expect((await libraryAgentGet(shopify(), ctx({ key: 'inventory_watcher' }))).status).toBe(200)
     expect((await libraryAgentGet(shopify(), ctx({ key: 'order_tracker' }))).status).toBe(404)
+  })
+
+  it('Outlook (the Microsoft mailbox) is not offered inside Shopify: hidden from the list, refused on connect', async () => {
+    await resetMerchant(NW)
+    const r = await emailAccountsGet(shopify())
+    expect(r.status).toBe(200)
+    const json = await r.json() as { providers: { provider: string }[] }
+    expect(json.providers.map(p => p.provider)).not.toContain('microsoft')
+    const post = await emailAccountsPost(shopify('POST', { provider: 'microsoft' }))
+    expect(post.status).toBe(409)
+    expect(await post.json()).toMatchObject({ error: 'not_available' })
   })
 
   it('the Deploi web app (a signed-in merchant) is not gated', async () => {

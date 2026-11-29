@@ -68,9 +68,19 @@ describe.skipIf(!ready)('sign-up and first run', () => {
     await expect(createOwnOrganization(fresh, { name: '' })).rejects.toMatchObject({ code: 'invalid_input' })
     await expect(createOwnOrganization(fresh, { name: 'x'.repeat(121) })).rejects.toMatchObject({ code: 'invalid_input' })
     await expect(createOwnOrganization(fresh, { name: 'Ok', timezone: 'Mars/Base' })).rejects.toMatchObject({ code: 'invalid_input' })
+    await expect(createOwnOrganization(fresh, { name: 'Ok', industry: 'casino' })).rejects.toMatchObject({ code: 'invalid_input' })
     await expect(createOwnOrganization(SESSIONS.staff, { name: 'Staff Co' })).rejects.toMatchObject({ code: 'forbidden' })
     // someone already in an organization is not given a second one
     expect(await createOwnOrganization(SESSIONS.northwind, { name: 'Another' })).toMatchObject({ orgId: ORG_NW, created: false })
+  })
+
+  it('the owner declares the kind of business; a healthcare business starts in Approval Mode', async () => {
+    const s = await signUp(`clinic.${Date.now()}@new-business.example`)
+    const r = await createOwnOrganization(s, { name: 'Maple Family Practice', industry: 'healthcare' })
+    orgs.push(r.orgId)
+    expect(await admin(db => db.one('select industry_class, industry_source from agencies where id = $1', [r.orgId]))).toEqual({ industry_class: 'healthcare', industry_source: 'self_declared' })
+    const { orgIndustry } = await import('../../lib/compliance/industry')
+    expect(await admin(db => orgIndustry(db, r.orgId))).toMatchObject({ regulated: true })
   })
 
   it('with Supabase configured the new organization is recorded in app_metadata by the service role', async () => {

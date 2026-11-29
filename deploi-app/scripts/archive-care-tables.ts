@@ -6,7 +6,7 @@
  *   npx tsx scripts/archive-care-tables.ts apply   --db <url> --dump <file>         # ONE transaction: move to schema "archive", revoke app roles, verify counts
  *   npx tsx scripts/archive-care-tables.ts verify  --db <url>                       # archived counts match the log; app roles cannot read or run anything in it
  *   npx tsx scripts/archive-care-tables.ts restore --db <url>                       # undo: move everything back and re-issue the grants
- *   npx tsx scripts/archive-care-tables.ts drop    --db <url> --confirm-drop        # only 30 days or more after apply
+ *   npx tsx scripts/archive-care-tables.ts drop    --db <url> --confirm-drop        # only 60 days or more after apply (extended 2026-11-29)
  *
  * Fail closed:
  *  - the target is never taken from the environment; --db is required, and a Supabase host (or DEPLOI_ENV=production)
@@ -18,7 +18,8 @@
  *  - the move, the revoke and the count check run in one transaction, so any mismatch leaves public untouched;
  *  - the consulting-only database functions (CARE_FUNCTIONS, including the anonymous lead-intake functions) move with the
  *    tables and lose their execute rights; restore moves them back and re-issues the rights;
- *  - nothing is dropped by apply, restore or verify. `drop` refuses before 30 days;
+ *  - nothing is dropped by apply, restore or verify. `drop` refuses before 60 days (extended from 30 on 2026-11-29 at the founder's decision; production's
+ *    earliest drop date is therefore 2026-12-29, 60 days after the 2026-10-30 archive);
  *  - scripts/migrate.ts skips the retired consulting migrations (scripts/retired-migrations.ts), so a later migrate run
  *    cannot recreate the archived tables.
  *
@@ -62,7 +63,8 @@ export const KEEP_TABLES = [
 ] as const
 
 const SCHEMA = 'archive'
-const MIN_AGE_DAYS = 30
+/** Days the archive is kept before `drop` will run. 30 until 2026-11-29; extended by 30 days at the founder's decision. */
+export const MIN_AGE_DAYS = 60
 const q = (s: string) => `"${s.replace(/"/g, '""')}"`
 
 function arg(argv: string[], name: string) { return argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : undefined) }

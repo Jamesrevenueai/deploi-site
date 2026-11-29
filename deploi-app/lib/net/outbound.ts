@@ -61,7 +61,8 @@ export function assertApprovedHost(url: string, purpose: keyof typeof APPROVED_H
   else if (purpose === 'competitor_public') ok = url.startsWith('https://') && !isPrivateHost(host) && host.includes('.') && !/^[\d.]+$/.test(host) && !host.includes(':')
     && !Object.values(APPROVED_HOSTS).flat().includes(host) && !host.endsWith('.supabase.co') && !host.endsWith('.salesforce.com') && !host.endsWith('.pipedrive.com')
   else if (purpose === 'ai') {
-    const configured = hostOf((process.env.AI_ENDPOINT ?? '').trim())
+    // AI_PROVIDER=anthropic talks only to the Anthropic API; the http provider only to its configured AI_ENDPOINT
+    const configured = (process.env.AI_PROVIDER ?? '').trim().toLowerCase() === 'anthropic' ? 'api.anthropic.com' : hostOf((process.env.AI_ENDPOINT ?? '').trim())
     ok = url.startsWith('https://') && Boolean(configured) && host === configured && !isPrivateHost(host) && host.includes('.') && !/^[\d.]+$/.test(host)
       && !Object.values(APPROVED_HOSTS).flat().includes(host)
   }

@@ -15,6 +15,10 @@
  *   organization  exists, is not deleted, and has not stopped all agents (kill switch)
  *   runaway       at most AI_MAX_CALLS_PER_AGENT_HOUR calls per agent and AI_MAX_CALLS_PER_CASE_HOUR per case
  *                 in any rolling hour
+ *   platform      HARD cap: this month's spend across EVERY organization plus the worst case of this call stays
+ *                 within AI_PLATFORM_MONTHLY_USD (default and ceiling $100, lib/ai/config.ts: the environment can
+ *                 lower it, never raise it). Checked under one platform-wide lock taken before the organization
+ *                 lock, so calls from different organizations cannot overspend together either.
  *   budgets       this month's spend plus the worst case of this call stays within the agent's and the
  *                 organization's monthly budgets (lib/ai/budgets.ts: staff override, else the plan)
  * The check and a `pending` reservation of the worst-case cost happen under a per-organization lock, so
@@ -30,7 +34,7 @@ import { admin, type Db } from '../db'
 import { log } from '../log'
 import { orgStopReason } from '../engine/kill-switch'
 import { aiConfig, aiConfigProblems, aiPrices, costUsd, estimateTokens } from './config'
-import { aiBudgets, aiSpend } from './budgets'
+import { aiBudgets, aiSpend, aiPlatformSpend } from './budgets'
 import { currentProvider, ProviderError } from './providers'
 import { monthOf } from './meter'
 
@@ -50,7 +54,7 @@ export type AiRequest<T = unknown> = {
   schema?: AiSchema<T>
   now?: Date
 }
-export type AiRefusal = 'invalid_input' | 'disabled' | 'not_configured' | 'token_cap' | 'org_unavailable' | 'org_stopped' | 'runaway_agent' | 'runaway_case' | 'budget_agent' | 'budget_org' | 'provider_error' | 'invalid_output'
+export type AiRefusal = 'invalid_input' | 'disabled' | 'not_configured' | 'token_cap' | 'org_unavailable' | 'org_stopped' | 'runaway_agent' | 'runaway_case' | 'budget_agent' | 'budget_org' | 'budget_platform' | 'provider_error' | 'invalid_output'
 export type AiResult<T = unknown> =
   | { ok: true; text: string; data: T | undefined; model: string; inputTokens: number; outputTokens: number; costUsd: number; latencyMs: number; usageId: number }
   | { ok: false; code: AiRefusal; reason: string; usageId: number | null }
@@ -110,11 +114,15 @@ export async function aiComplete<T = unknown>(req: AiRequest<T>): Promise<AiResu
   const inputEstimate = estimateTokens(system) + estimateTokens(req.input)
   if (inputEstimate > aiConfig.maxInputTokens) return refuse(req, model, 'token_cap', `the input is about ${inputEstimate} tokens; the per-call cap is ${aiConfig.maxInputTokens}`)
   const maxOut = Math.max(1, Math.min(Math.floor(req.maxOutputTokens ?? aiConfig.maxOutputTokens), aiConfig.maxOutputTokens))
-  const worstCase = costUsd(model, inputEstimate, maxOut, prices) ?? 0
+  // a complex call may be served by the fallback model: reserve and price at the dearer of the two
+  const fallback = req.tier === 'complex' ? aiConfig.modelFallback : ''
+  const dearest = (i: number, o: number, served?: string) => Math.max(...[model, fallback, served ?? ''].filter(Boolean).map(m => costUsd(m, i, o, prices) ?? 0))
+  const worstCase = dearest(inputEstimate, maxOut)
 
   // checks and the reservation under one per-organization lock
   type Gate = { refusal: readonly [AiRefusal, string]; usageId?: undefined } | { refusal?: undefined; usageId: number }
   const gate: Gate = await admin(async (db): Promise<Gate> => {
+    await db.query(`select pg_advisory_xact_lock(hashtextextended('ai:platform', 9113))`)
     await db.query(`select pg_advisory_xact_lock(hashtextextended($1, 9113))`, [`ai:${req.orgId}`])
     const org = await db.one<{ deleted_at: string | null }>('select deleted_at::text from agencies where id = $1', [req.orgId])
     if (!org || org.deleted_at) return { refusal: ['org_unavailable', 'the organization does not exist or was deleted'] as const }
@@ -127,8 +135,11 @@ export async function aiComplete<T = unknown>(req: AiRequest<T>): Promise<AiResu
       const caseCalls = Number((await db.one<{ n: string }>(`select count(*)::text as n from ai_usage where case_id = $1 and created_at > $2 and outcome <> 'refused'`, [req.caseId, hourAgo]))?.n ?? 0)
       if (caseCalls >= aiConfig.maxCallsPerCaseHour) return { refusal: ['runaway_case', `this case already had ${caseCalls} model calls in the last hour (limit ${aiConfig.maxCallsPerCaseHour})`] as const }
     }
-    const budgets = await aiBudgets(db, req.orgId, req.agentRef, now)
     const since = monthOf(now)
+    const cap = aiConfig.platformMonthlyUsd
+    const platformSpent = await aiPlatformSpend(db, since)
+    if (platformSpent + worstCase > cap) return { refusal: ['budget_platform', `Deploi's model spend cap for the month ($${cap.toFixed(2)}) would be exceeded (spent $${platformSpent.toFixed(4)}); no model calls until next month`] as const }
+    const budgets = await aiBudgets(db, req.orgId, req.agentRef, now)
     const agentSpent = await aiSpend(db, req.orgId, req.agentRef, since)
     if (agentSpent + worstCase > budgets.agentUsd) return { refusal: ['budget_agent', `this agent's model budget for the month ($${budgets.agentUsd.toFixed(2)}) would be exceeded (spent $${agentSpent.toFixed(4)})`] as const }
     const orgSpent = await aiSpend(db, req.orgId, null, since)
@@ -144,7 +155,7 @@ export async function aiComplete<T = unknown>(req: AiRequest<T>): Promise<AiResu
     [gate.usageId, outcome, f.inputTokens, f.outputTokens, f.cost, Date.now() - started, f.reason?.slice(0, 300) ?? null]))
   let reply
   try {
-    reply = await provider({ model, system, input: req.input, maxOutputTokens: maxOut })
+    reply = await provider({ model, system, input: req.input, maxOutputTokens: maxOut, tier: req.tier })
   } catch (e) {
     const reason = e instanceof ProviderError ? e.message : 'the model provider failed'
     await finish('provider_error', { inputTokens: 0, outputTokens: 0, cost: 0, reason })
@@ -154,7 +165,7 @@ export async function aiComplete<T = unknown>(req: AiRequest<T>): Promise<AiResu
   const text = typeof reply.text === 'string' ? reply.text : ''
   const inputTokens = reply.inputTokens ?? inputEstimate
   const outputTokens = reply.outputTokens ?? estimateTokens(text)
-  const cost = costUsd(model, inputTokens, outputTokens, prices) ?? worstCase
+  const cost = dearest(inputTokens, outputTokens, reply.servedBy) || worstCase
   const latencyMs = Date.now() - started
   let data: T | undefined
   if (req.schema) {

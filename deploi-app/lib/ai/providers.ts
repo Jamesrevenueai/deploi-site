@@ -6,13 +6,20 @@
  *    model id, the system text, one user message and the output cap; the reply is read from the common
  *    response shapes (content[].text or choices[0].message.content; usage.input_tokens/output_tokens or
  *    prompt_tokens/completion_tokens). Any other shape is a provider error.
+ *  - anthropic: the Anthropic Messages API through the official SDK (@anthropic-ai/sdk). Fixed host
+ *    api.anthropic.com (outbound purpose `ai`), key AI_API_KEY, no retries inside the SDK (the gateway's
+ *    reservation covers exactly one attempt). Routine calls run at low effort, complex calls at medium. When
+ *    AI_MODEL_FALLBACK is set, a complex call that the model declines is retried server-side on that model;
+ *    the reply says which model served it so the gateway prices it at the higher of the two.
+ *    A declined reply (stop_reason refusal) is a provider error: nothing is returned to the agent.
  *  - fake: a function the tests install (setFakeProvider). Refused outside tests (aiConfigProblems).
  */
 import { assertApprovedHost } from '../net/outbound'
+import Anthropic from '@anthropic-ai/sdk'
 import { aiConfig } from './config'
 
-export type ProviderRequest = { model: string; system: string; input: string; maxOutputTokens: number }
-export type ProviderReply = { text: string; inputTokens: number | null; outputTokens: number | null }
+export type ProviderRequest = { model: string; system: string; input: string; maxOutputTokens: number; tier?: 'routine' | 'complex' }
+export type ProviderReply = { text: string; inputTokens: number | null; outputTokens: number | null; servedBy?: string }
 export type Provider = (req: ProviderRequest) => Promise<ProviderReply>
 
 export class ProviderError extends Error { constructor(message: string, public status = 0) { super(message); this.name = 'ProviderError' } }
@@ -57,8 +64,37 @@ const httpProvider: Provider = async req => {
   } finally { clearTimeout(timer) }
 }
 
+export const ANTHROPIC_API_URL = 'https://api.anthropic.com'
+
+const anthropicProvider: Provider = async req => {
+  assertApprovedHost(`${ANTHROPIC_API_URL}/v1/messages`, 'ai')
+  const key = aiConfig.apiKey
+  if (!key) throw new ProviderError('the model provider key is not configured')
+  const client = new Anthropic({ apiKey: key, baseURL: ANTHROPIC_API_URL, maxRetries: 0, timeout: aiConfig.timeoutMs })
+  const fallback = req.tier === 'complex' ? aiConfig.modelFallback : ''
+  try {
+    const params = {
+      model: req.model, max_tokens: req.maxOutputTokens, system: req.system,
+      messages: [{ role: 'user' as const, content: req.input }],
+      output_config: { effort: req.tier === 'complex' ? 'medium' as const : 'low' as const },
+    }
+    const msg = fallback
+      ? await client.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: [{ model: fallback }] })
+      : await client.messages.create(params)
+    if (msg.stop_reason === 'refusal') throw new ProviderError('the model declined this request; nothing was used')
+    const text = (msg.content as { type: string; text?: string }[]).filter(b => b.type === 'text').map(b => b.text ?? '').join('')
+    return { text, inputTokens: int(msg.usage?.input_tokens), outputTokens: int(msg.usage?.output_tokens), servedBy: typeof msg.model === 'string' ? msg.model : req.model }
+  } catch (e) {
+    if (e instanceof ProviderError) throw e
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ProviderError('the model provider timed out')
+    if (e instanceof Anthropic.APIError) throw new ProviderError(`the model provider answered ${e.status ?? 0}`, e.status ?? 0)
+    throw new ProviderError('the model provider could not be reached')
+  }
+}
+
 export function currentProvider(): Provider | null {
   const mode = aiConfig.provider
+  if (mode === 'anthropic') return anthropicProvider
   if (mode === 'http') return httpProvider
   if (mode === 'fake') return fake
   return null

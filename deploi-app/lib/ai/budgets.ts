@@ -30,6 +30,12 @@ export async function aiSpend(db: Db, orgId: string, agentRef: string | null, mo
   return Number(r?.s ?? 0)
 }
 
+/** USD spent (or reserved) this month across every organization: what the platform cap is checked against. */
+export async function aiPlatformSpend(db: Db, monthStart: string): Promise<number> {
+  const r = await db.one<{ s: string | null }>(`select coalesce(sum(cost_usd), 0)::text as s from ai_usage where created_at >= $1::date and outcome <> 'refused'`, [monthStart])
+  return Number(r?.s ?? 0)
+}
+
 /** Staff: set (or clear, with null) a monthly budget override for an organization or one of its agents. */
 export async function setBudgetOverride(db: Db, orgId: string, agentRef: string, monthlyUsd: number | null, staffLabel: string) {
   if (monthlyUsd === null) { await db.query('delete from ai_budget_overrides where org_id = $1 and agent_ref = $2', [orgId, agentRef]); return }

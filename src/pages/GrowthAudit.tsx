@@ -61,7 +61,7 @@ export default function GrowthAudit() {
     <div className="page">
       <PageHero eyebrow="Growth Audit" title={`See what's holding your website back. ${GROWTH_AUDIT.price}, one time.`}
         lead={`${GROWTH_AUDIT.delivery} You get a plain-English report on your website's speed, search basics, Google Business Profile, contact paths and reviews, plus a sampled check of how AI assistants answer questions about businesses like yours. Every finding comes with the exact fix, ready to paste.`} />
-      <Section title="What you get">
+      <Section title="What you get" lead={<>Want a quick look first? <Link to="/aeo">Run the free AEO check</Link> on your homepage.</>}>
         <Cards cols={2} items={[
           { title: 'Speed and mobile', body: 'Checks from Google PageSpeed Insights, with the fixes that matter most.' },
           { title: 'Search basics', body: 'Page titles, descriptions and structured data, with replacement text written for you.' },

@@ -215,6 +215,17 @@ export default function Home() {
         </div>
       </section>
 
+      <section id="aeo" style={css('background: #1E1B4B; color: #FFFFFF;')}>
+        <div style={css('max-width: 1240px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;')}>
+          <div style={css('flex: 1 1 520px; display: flex; flex-direction: column; gap: 10px;')}>
+            <span style={css("font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #A5B4FC;")}>Free AEO check</span>
+            <h2 style={css('margin: 0; font-size: clamp(28px, 3.4vw, 42px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em;')}>Can ChatGPT and Google&apos;s AI read your website?</h2>
+            <p style={css('margin: 0; font-size: 17px; line-height: 1.6; color: #C7D2FE;')}>Customers now ask AI assistants who to call. Enter your website and see in about 20 seconds whether those assistants can read it, understand your business and quote you, with the exact fixes.</p>
+          </div>
+          <Link className="hbtn" to="/aeo" style={css('min-height: 56px; display: inline-flex; align-items: center; padding: 0 28px; border-radius: 16px; background: #FFFFFF; color: #312E81; text-decoration: none; font-size: 17px; font-weight: 800;')}>Check my site free</Link>
+        </div>
+      </section>
+
       <PricingSection />
 
       {/* FAQ */}

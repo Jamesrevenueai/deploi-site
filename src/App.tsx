@@ -14,6 +14,7 @@ const Integrations = lazy(() => import('./pages/Integrations'))
 const Agents = lazy(() => import('./pages/Agents'))
 const Pricing = lazy(() => import('./pages/Pricing'))
 const GrowthAudit = lazy(() => import('./pages/GrowthAudit'))
+const Aeo = lazy(() => import('./pages/Aeo'))
 const Security = lazy(() => import('./pages/Security'))
 const Signup = lazy(() => import('./pages/Signup'))
 const Legal = lazy(() => import('./pages/Legal'))
@@ -67,6 +68,7 @@ export function AppRoutes() {
         <Route path="/agents" element={<Agents />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/growth-audit" element={<GrowthAudit />} />
+        <Route path="/aeo" element={<Aeo />} />
         <Route path="/security" element={<Security />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/contact" element={<Support />} />

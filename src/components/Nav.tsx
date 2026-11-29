@@ -9,6 +9,7 @@ export const NAV_LINKS = [
   { to: '/#office', label: 'Office' },
   { to: '/#pricing', label: 'Pricing' },
   { to: '/#faq', label: 'FAQ' },
+  { to: '/aeo', label: 'Free AEO check' },
 ]
 export const TRIAL_LABEL = 'Get started free'
 /** The Shopify App Store listing is not live yet: every trial / install button goes to the sign-up page. */

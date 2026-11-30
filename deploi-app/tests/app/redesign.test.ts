@@ -259,7 +259,7 @@ describe.skipIf(!ready)('redesigned app: data layer', () => {
     expect(r.messages[1].text).toBe('Fixer Test is back on.')
     expect(await run('rd:2')).toMatchObject({ status: 'done' })
     r = await chat(owner, REF, 'what is the meaning of life?')
-    expect(r.messages[1].text).toMatch(/^I can't answer that without AI turned on; here is what I can do: /)
+    expect(r.messages[1].text).toMatch(/^AI answers are not switched on yet, so I can't answer free questions. I can still do these: /)
     // a member may ask but not change the agent
     const member = await person(NW, 'member', 'rd-chat-member')
     expect((await chat(member, REF, 'pause')).messages[1].text).toMatch(/^I can't do that for you: /)

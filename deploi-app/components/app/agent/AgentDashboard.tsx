@@ -28,7 +28,7 @@ export function AgentDashboard({ initial, history, tools = [], pause = setAgentP
   links?: DashboardLinks
   /** shown under the header card (e.g. an authorization that waits for a grant) */
   notice?: ReactNode
-  /** extra safety actions beside Pause (e.g. the embedded app's authorization page with revoke) */
+  /** extra safety links under the agent's details (e.g. the embedded app's authorization page with grant and revoke) */
   safety?: ReactNode
 }) {
   const [d, setD] = useState<Dashboard>(initial)
@@ -73,11 +73,11 @@ export function AgentDashboard({ initial, history, tools = [], pause = setAgentP
           </div>
           <p style={css('margin: 0; font-size: 15px; line-height: 1.55; color: #3730A3; max-width: 560px;')}>{agent.job}</p>
           <p style={css('margin: 0; font-size: 13px; color: #312E81;')} data-testid="doing-now">{agent.doingNow}</p>
-          {line && <span style={css("font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #4F46E5; word-break: break-all;")} data-testid="agent-tools">{line}</span>}
+          {line && <span style={css("font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #4F46E5; overflow-wrap: anywhere;")} data-testid="agent-tools">{line}</span>}
+          {safety}
         </div>
         <div style={css('display: flex; flex-wrap: wrap; gap: 10px;')}>
           <button className="dp-btn" type="button" onClick={() => void togglePause()} disabled={pausing} style={css(BTN_SECONDARY)}>{pausing ? (off ? 'Resuming…' : 'Pausing…') : off ? 'Resume agent' : 'Pause agent'}</button>
-          {safety}
           <button className="dp-btn" type="button" onClick={() => void runNow()} disabled={running || off} style={css(BTN_PRIMARY)}>{running ? 'Checking…' : 'Run a check now'}</button>
         </div>
       </section>

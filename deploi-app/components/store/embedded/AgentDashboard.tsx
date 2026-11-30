@@ -12,7 +12,6 @@ import type { AgentDashboard as Dashboard, ChatMessage } from '@/lib/app/contrac
 import { AgentDashboard } from '@/components/app/agent/AgentDashboard'
 import { agentApi } from '@/components/app/agent/api'
 import { css } from '@/components/dp/css'
-import { BTN_SECONDARY } from '@/components/dp/bits'
 import { storeFetch } from '../api'
 import { useLoad } from '../useLoad'
 import { ErrorState, Loading } from '../bits'
@@ -53,7 +52,7 @@ export function EmbeddedAgentDashboard({ id }: { id: string }) {
         pause={async (agentId, paused) => {
           try { return { ok: true as const, dashboard: await agentApi.setPaused(agentId, paused) } } catch (e) { return { ok: false as const, message: (e as Error).message } }
         }}
-        safety={<Link href={settings} className="dp-btn" style={css(BTN_SECONDARY)} data-testid="agent-authorization">Authorization &amp; safety</Link>}
+        safety={<Link href={settings} data-testid="agent-authorization" style={css('align-self: flex-start; font-size: 13px; font-weight: 700; color: #4F46E5; text-decoration: none; min-height: 24px;')}>Authorization, grant and revoke →</Link>}
         notice={waiting ? (
           <p role="status" data-testid="grant-waiting" style={css('margin: 0; padding: 14px 18px; border-radius: 14px; background: #FFF1EB; color: #9A3412; font-size: 14px; font-weight: 600;')}>
             {data.engine!.status === 'draft' ? 'This agent does nothing until you read and grant its authorization.' : `Version ${data.engine!.pending_version} of its authorization waits for your grant; the current one keeps running.`}{' '}

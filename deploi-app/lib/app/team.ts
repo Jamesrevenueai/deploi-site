@@ -92,14 +92,16 @@ export async function agentSources(db: Db, orgId: string): Promise<AgentSource[]
   }
   // ---- store: agents built on the correction engine (not the ones a library switch created)
   const linked = new Set(switches.map(s => s.engine_agent_id).filter(Boolean) as string[])
-  const engine = await db.query<{ id: string; name: string; status: string; created_at: string; mode: string | null; correction_types: string[] | null; connection_id: string; template_key: string | null }>(
+  const engine = await db.query<{ id: string; name: string; status: string; created_at: string; mode: string | null; correction_types: string[] | null; connection_id: string; template_key: string | null; task_text: string | null }>(
     `select a.id, a.name, a.status, a.created_at, p.policy->>'approvalMode' as mode, array(select jsonb_array_elements_text(coalesce(p.policy->'correctionTypes', '[]'::jsonb))) as correction_types,
-       a.connection_id, (select x.detail->>'template' from engine_audit x where x.org_id = a.org_id and x.entity_type = 'agent' and x.entity_id = a.id::text and x.event = 'agent.created' order by x.id limit 1) as template_key
+       a.connection_id, a.task_text, (select x.detail->>'template' from engine_audit x where x.org_id = a.org_id and x.entity_type = 'agent' and x.entity_id = a.id::text and x.event = 'agent.created' order by x.id limit 1) as template_key
      from agents a left join agent_policies p on p.id = a.active_policy_id where a.org_id = $1 and a.status in ('draft','active','paused') order by a.created_at`, [orgId])
   for (const e of engine) {
     if (linked.has(e.id)) continue
     out.push({
-      id: `store:${e.id}`, kind: 'store', workspace: 'store', name: e.name, area: 'Custom agent', job: 'Checks your store and corrects what its authorization covers.', createdAt: isoOf(e.created_at),
+      // an agent from a template looks after that template's area; its job is the task it was given (the template's job, or the owner's words)
+      id: `store:${e.id}`, kind: 'store', workspace: 'store', name: e.name, area: (e.template_key && STORE_AREA[e.template_key]) || 'Custom agent',
+      job: e.task_text?.trim() || 'Checks your store and corrects what its authorization covers.', createdAt: isoOf(e.created_at),
       key: e.id, loopKey: null, officeAgentId: null, engineAgentId: e.id, on: e.status === 'active' && !stopped, offReason: stopped ?? (e.status === 'active' ? null : e.status === 'paused' ? 'paused' : 'waiting for your grant'),
       derivedAutonomy: e.mode === 'autonomous' ? 'act_then_tell' : 'ask_first', libraryPermission: null, officeTiers: null, engineApprovalMode: e.mode ?? 'draft', actions: (e.correction_types ?? []).map(t => `store_${t}`),
       connectionId: e.connection_id, templateKey: e.template_key ?? null,

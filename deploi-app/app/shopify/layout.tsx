@@ -32,7 +32,7 @@ export default async function ShopifyLayout({ children }: { children: React.Reac
           ))}
         </s-app-nav>
       )}
-      <main className="mx-auto w-full max-w-[1120px] px-4 pb-16 pt-6 md:px-8 md:pt-8">
+      <main className="mx-auto w-full max-w-[1190px] px-4 pb-16 pt-6 md:px-10 md:pt-7">
         <ShopifyFrame configured={Boolean(apiKey)}>{children}</ShopifyFrame>
       </main>
     </>

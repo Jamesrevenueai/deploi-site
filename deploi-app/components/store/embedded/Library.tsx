@@ -63,7 +63,7 @@ export function EmbeddedLibrary() {
   }
 
   return (
-    <DpPage testid="agent-library">
+    <DpPage testid="agent-library" gap={24}>
       <Header onCount={onCount} eyebrow="Built by Deploi · agents that work on your Shopify store"
         sub="Switch an agent on and it starts working. Every agent starts at drafts only: it shows you each change and changes nothing until you approve or widen its permissions." />
       <Notice notice={notice} />

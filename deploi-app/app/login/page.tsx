@@ -8,7 +8,7 @@ import { Field, Input, Select } from '@/components/ui/Field'
 import { Button } from '@/components/ui/Button'
 import { Banner } from '@/components/ui/Banner'
 import { css } from '@/components/dp/css'
-import { LogoMark, Wordmark } from '@/components/dp/bits'
+import { BrandHeader } from '@/components/dp/bits'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +22,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   return (
     <main style={css("min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 48px 16px; background: #F5F7FF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;")}>
       <div style={css('width: 100%; max-width: 440px;')}>
-        <div style={css('display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 28px;')}><LogoMark size={36} /><Wordmark size={22} /></div>
+        <BrandHeader siteUrl={env.siteUrl} />
         <div data-testid="login-card" style={css('background: #FFFFFF; border: 1px solid #E0E7FF; border-radius: 20px; padding: 32px; box-shadow: 0 20px 50px -30px rgba(79,70,229,0.35);')}>
           <div style={css('display: flex; flex-direction: column; gap: 20px;')}>
             <div>
@@ -64,7 +64,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
             )}
           </div>
         </div>
-        <p style={css('margin: 20px 0 0; text-align: center; font-size: 13px; color: #3730A3;')}>Questions? <a href="mailto:support@getdeploi.com" style={css('color: #4F46E5; font-weight: 700; text-decoration: none;')}>support@getdeploi.com</a></p>
+        <p data-testid="login-new" style={css('margin: 20px 0 0; text-align: center; font-size: 14px; color: #3730A3;')}>New to Deploi? Enter your email above to create your account. Store agents are free during launch. <a href={`${env.siteUrl}/pricing`} style={css('color: #4F46E5; font-weight: 700; text-decoration: none;')}>See plans</a></p>
+        <p style={css('margin: 12px 0 0; text-align: center; font-size: 13px; color: #3730A3;')}><a href={env.siteUrl} data-testid="back-to-site" style={css('color: #4F46E5; font-weight: 700; text-decoration: none;')}>← Back to getdeploi.com</a> · Questions? <a href="mailto:support@getdeploi.com" style={css('color: #4F46E5; font-weight: 700; text-decoration: none;')}>support@getdeploi.com</a></p>
       </div>
     </main>
   )

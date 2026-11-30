@@ -1,6 +1,8 @@
 import { previewCrewLink } from '@/lib/notify/crew'
 import { Button } from '@/components/ui/Button'
 import { Banner } from '@/components/ui/Banner'
+import { BrandHeader } from '@/components/dp/bits'
+import { env } from '@/lib/env'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Mark a job done · Deploi', robots: { index: false } }
@@ -9,7 +11,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-dvh flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md fade-up">
-        <div className="wordmark mb-10 text-center">deploi</div>
+        <BrandHeader siteUrl={env.siteUrl} />
         <div className="panel p-6 md:p-8"><div className="flex flex-col gap-5" data-testid="crew-done">{children}</div></div>
       </div>
     </main>

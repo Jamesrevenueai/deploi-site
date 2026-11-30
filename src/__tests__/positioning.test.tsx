@@ -4,7 +4,7 @@ import { LEGAL } from '../lib/brand'
 import { MemoryRouter } from 'react-router-dom'
 
 // legalReviewed is flipped per test through this mutable mock
-const envMock = vi.hoisted(() => ({ env: { appApiUrl: '', formspreeEndpoint: '', appUrl: 'https://app.example.test' } }))
+const envMock = vi.hoisted(() => ({ env: { appApiUrl: '', formspreeEndpoint: '', appUrl: 'https://app.example.test', selfServeSignup: false } }))
 vi.mock('../lib/env', () => envMock)
 
 import Home, { HOME_TITLE, HOME_DESCRIPTION } from '../pages/Home'
@@ -37,6 +37,18 @@ describe('positioning', () => {
   it('signup sends people to the app', () => {
     render(<MemoryRouter><Signup /></MemoryRouter>)
     expect(screen.getByTestId('app-signin')).toHaveAttribute('href', 'https://app.example.test/login')
+  })
+
+  it('with self sign-up on (after the gate), /signup offers a free account in the app and keeps the Office pilot', () => {
+    envMock.env.selfServeSignup = true
+    try {
+      const { container } = render(<MemoryRouter><Signup /></MemoryRouter>)
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Get started free.')
+      expect(screen.getByTestId('app-create')).toHaveAttribute('href', 'https://app.example.test/login')
+      expect(container.textContent).toMatch(/Inventory Watcher, Supplier Chaser, Store Health Checker/)
+      expect(container.querySelector('#early-access form')).toHaveAccessibleName('Apply for a paid pilot')
+      expect(container.textContent).not.toMatch(/guarantee|live now/i)
+    } finally { envMock.env.selfServeSignup = false }
   })
 })
 

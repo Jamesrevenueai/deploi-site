@@ -6,7 +6,7 @@
  * with a proof link on every row. Below the design's sections: tasks you gave it and its autonomy level (both real).
  * All data is the server's; every change goes through /api/app (or the pause action).
  */
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { AgentAutonomy, AgentDashboard as Dashboard, ChatMessage } from '@/lib/app/contract'
 import { css } from '@/components/dp/css'
@@ -19,7 +19,18 @@ import { TasksCard } from './TasksCard'
 import { ChatPanel, type ChatHandle } from './ChatPanel'
 import { ScopesCard, StatCards, WorkTable } from './Panels'
 
-export function AgentDashboard({ initial, history, tools = [], pause = setAgentPaused }: { initial: Dashboard; history: ChatMessage[]; tools?: string[]; pause?: (id: string, paused: boolean) => Promise<PauseResult> }) {
+/** Where the dashboard links to: the web app's pages by default; the embedded Shopify app passes its own. */
+export type DashboardLinks = { back: string; proofLog: string }
+const WEB_LINKS: DashboardLinks = { back: '/store/my-team', proofLog: '/store/completed' }
+
+export function AgentDashboard({ initial, history, tools = [], pause = setAgentPaused, links = WEB_LINKS, notice, safety }: {
+  initial: Dashboard; history: ChatMessage[]; tools?: string[]; pause?: (id: string, paused: boolean) => Promise<PauseResult>
+  links?: DashboardLinks
+  /** shown under the header card (e.g. an authorization that waits for a grant) */
+  notice?: ReactNode
+  /** extra safety actions beside Pause (e.g. the embedded app's authorization page with revoke) */
+  safety?: ReactNode
+}) {
   const [d, setD] = useState<Dashboard>(initial)
   const [pausing, setPausing] = useState(false)
   const [running, setRunning] = useState(false)
@@ -51,7 +62,7 @@ export function AgentDashboard({ initial, history, tools = [], pause = setAgentP
 
   return (
     <div style={css('display: flex; flex-direction: column; gap: 24px; min-width: 0;')} data-testid="agent-dashboard">
-      <Link href="/store/my-team" data-back="all-agents" style={css('font-size: 13px; font-weight: 700; text-decoration: none; color: #4F46E5; min-height: 24px;')}>← All agents</Link>
+      <Link href={links.back} data-back="all-agents" style={css('font-size: 13px; font-weight: 700; text-decoration: none; color: #4F46E5; min-height: 24px;')}>← All agents</Link>
 
       <section style={css('border: 1px solid #E0E7FF; border-radius: 20px; background: #F5F7FF; padding: 28px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center;')}>
         <BotHero label={`${agent.name} bot`} />
@@ -66,11 +77,13 @@ export function AgentDashboard({ initial, history, tools = [], pause = setAgentP
         </div>
         <div style={css('display: flex; flex-wrap: wrap; gap: 10px;')}>
           <button className="dp-btn" type="button" onClick={() => void togglePause()} disabled={pausing} style={css(BTN_SECONDARY)}>{pausing ? (off ? 'Resuming…' : 'Pausing…') : off ? 'Resume agent' : 'Pause agent'}</button>
+          {safety}
           <button className="dp-btn" type="button" onClick={() => void runNow()} disabled={running || off} style={css(BTN_PRIMARY)}>{running ? 'Checking…' : 'Run a check now'}</button>
         </div>
       </section>
       {message && <p role={message.tone === 'error' ? 'alert' : 'status'} style={css(`margin: 0; font-size: 13px; font-weight: 600; color: ${message.tone === 'error' ? '#B42318' : '#047857'};`)}>{message.text}</p>}
 
+      {notice}
       <StatCards stats={d.stats} />
 
       <div style={css('display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;')}>
@@ -83,7 +96,7 @@ export function AgentDashboard({ initial, history, tools = [], pause = setAgentP
         </div>
       </div>
 
-      <WorkTable rows={d.work} />
+      <WorkTable rows={d.work} proofLog={links.proofLog} />
 
       <div style={css('display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 20px; align-items: start;')}>
         <TasksCard agentName={agent.name} tasks={d.tasks ?? []}

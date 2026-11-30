@@ -1,9 +1,9 @@
-import { OverviewScreen } from '@/components/store/Overview'
+import { EmbeddedCommandCenter } from '@/components/store/embedded/CommandCenter'
 import { requireEmbeddedFeature } from '@/lib/shopify/embedded'
 
-export const metadata = { title: 'Overview' }
+export const metadata = { title: 'Command center' }
 
 export default function ShopifyOverviewPage() {
   requireEmbeddedFeature('overview')
-  return <OverviewScreen />
+  return <EmbeddedCommandCenter />
 }

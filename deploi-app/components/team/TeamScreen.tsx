@@ -19,7 +19,7 @@ import { CATALOG, OFFICE_ORDER, isOfficePlan, type OfficePlanKey } from '@/lib/p
 import { LEVEL_SHORT, TIER_NAME } from './format'
 import type { TeamAgent, TeamResponse, PermissionLevel, TierKey } from './types'
 
-type Area = 'All' | 'Orders' | 'Products' | 'Customers' | 'Marketing' | 'Finance' | 'Store'
+export type Area = 'All' | 'Orders' | 'Products' | 'Customers' | 'Marketing' | 'Finance' | 'Store'
 const AREAS: Area[] = ['All', 'Orders', 'Products', 'Customers', 'Marketing', 'Finance', 'Store']
 /** The design's area and one-line description for each library agent. */
 export const AGENT_CARD: Record<string, { area: Exclude<Area, 'All'>; desc: string; name?: string }> = {
@@ -45,7 +45,7 @@ const CARD = 'border: 1px solid #E0E7FF; border-radius: 18px; padding: 22px; dis
 const LOCK = 'font: inherit; font-size: 12px; font-weight: 700; color: #3730A3; padding: 6px 10px; min-height: 32px; border: 1px solid #C7D2FE; border-radius: 999px; background: #FFFFFF; cursor: pointer; white-space: nowrap;'
 const AREA_TAG = "font-family: 'JetBrains Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #4F46E5;"
 
-function Toggle({ on, name, disabled, onChange }: { on: boolean; name: string; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function Toggle({ on, name, disabled, onChange }: { on: boolean; name: string; disabled?: boolean; onChange: (on: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={`Turn ${on ? 'off' : 'on'} ${name}`} disabled={disabled} onClick={() => onChange(!on)}
       style={css(`width: 52px; height: 32px; min-width: 52px; border-radius: 999px; border: 0; padding: 3px; display: flex; cursor: pointer; justify-content: ${on ? 'flex-end' : 'flex-start'}; background: ${on ? '#4F46E5' : '#C7D2FE'};${disabled ? ' opacity: 0.6; cursor: default;' : ''}`)}>
@@ -54,7 +54,7 @@ function Toggle({ on, name, disabled, onChange }: { on: boolean; name: string; d
   )
 }
 
-function AgentCard({ name, desc, area, href, right, testid }: { name: string; desc: string; area: string; href?: string; right: React.ReactNode; testid: Record<string, string> }) {
+export function AgentCard({ name, desc, area, href, right, testid }: { name: string; desc: string; area: string; href?: string; right: React.ReactNode; testid: Record<string, string> }) {
   return (
     <article style={css(CARD)} {...testid}>
       <div style={css('display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;')}>
@@ -77,13 +77,13 @@ export function TeamScreen({ workspace = 'store', officePlan = null }: { workspa
   return <StoreLibrary />
 }
 
-function Header({ onCount }: { onCount: number }) {
+export function Header({ onCount, eyebrow = 'Built by Deploi · one agent for every part of your store', sub = 'Switch an agent on and it starts working. Every agent starts with the safest permissions — you widen them.' }: { onCount: number; eyebrow?: string; sub?: string }) {
   return (
     <header style={css('display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;')}>
       <div style={css('display: flex; flex-direction: column; gap: 6px; max-width: 640px;')}>
-        <span style={css('font-size: 13px; font-weight: 600; color: #4F46E5;')}>Built by Deploi · one agent for every part of your store</span>
+        <span style={css('font-size: 13px; font-weight: 600; color: #4F46E5;')}>{eyebrow}</span>
         <h1 style={css('margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.025em; color: #1E1B4B;')}>Agent library</h1>
-        <p style={css('margin: 0; font-size: 15px; line-height: 1.55; color: #3730A3;')}>Switch an agent on and it starts working. Every agent starts with the safest permissions — you widen them.</p>
+        <p style={css('margin: 0; font-size: 15px; line-height: 1.55; color: #3730A3;')}>{sub}</p>
       </div>
       <span data-testid="agents-on" style={css('font-size: 14px; font-weight: 700; color: #3730A3; padding: 10px 14px; background: #EEF2FF; border-radius: 12px;')}>{onCount} agents on</span>
     </header>
@@ -106,17 +106,17 @@ function UpgradePrompt({ upgrade, onClose }: { upgrade: Upgrade; onClose: () => 
   )
 }
 
-function Filters({ area, setArea }: { area: Area; setArea: (a: Area) => void }) {
+export function Filters({ area, setArea, areas = AREAS }: { area: Area; setArea: (a: Area) => void; areas?: Area[] }) {
   return (
     <div role="group" aria-label="Filter by area" style={css('display: flex; flex-wrap: wrap; gap: 8px;')}>
-      {AREAS.map(a => <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} style={css(FILTER + (area === a ? FILTER_ON : FILTER_OFF))}>{a}</button>)}
+      {areas.map(a => <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} style={css(FILTER + (area === a ? FILTER_ON : FILTER_OFF))}>{a}</button>)}
     </div>
   )
 }
 
-const GRID = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;'
+export const GRID = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px;'
 
-function BuildYourOwn({ onClick }: { onClick: () => void }) {
+export function BuildYourOwn({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} data-testid="build-your-own"
       style={css('font: inherit; text-align: left; cursor: pointer; border: 2px dashed #A5B4FC; border-radius: 18px; padding: 22px; background: #F5F7FF; min-height: 200px; display: flex; flex-direction: column; gap: 12px; justify-content: center;')}>
@@ -127,7 +127,7 @@ function BuildYourOwn({ onClick }: { onClick: () => void }) {
   )
 }
 
-function Notice({ notice }: { notice: { tone: 'ok' | 'warn'; text: string } | null }) {
+export function Notice({ notice }: { notice: { tone: 'ok' | 'warn'; text: string } | null }) {
   return <div aria-live="polite">{notice && <p role={notice.tone === 'warn' ? 'alert' : 'status'} style={css(`margin: 0; padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; background: ${notice.tone === 'ok' ? '#EEF2FF' : '#FFF1EB'}; color: ${notice.tone === 'ok' ? '#312E81' : '#9A3412'};`)}>{notice.text}</p>}</div>
 }
 

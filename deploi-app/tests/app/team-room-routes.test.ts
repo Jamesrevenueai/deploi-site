@@ -1,13 +1,15 @@
 /**
  * The new /api/app endpoints (2026-11-07): give an agent a task, close it, the team room and what the team learned,
- * over the HTTP handlers with an embedded Shopify session token: the organization comes from the session, never the
+ * over the HTTP handlers with the web app's signed-in session (tests/app/web-session.ts): the organization comes from the session, never the
  * request; no session is a 401; bad input is a 400; another business's task is a 404.
  */
 import '../merchant/env'
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { prepareDb } from '../db/helpers'
 import { admin } from '../../lib/db'
-import { signSessionToken } from '../../lib/connectors/shopify/auth'
+import { loadSessions, use, webHeaders } from './web-session'
+// the web app's session cookie (tests/app/web-session.ts); a Shopify session token is scoped to the shop's embedded agents (tests/shopify/app-gating.test.ts)
+vi.mock('@/lib/auth', async importOriginal => ({ ...(await importOriginal<typeof import('../../lib/auth')>()), ...(await import('./web-session')).authMock }))
 import { NW, HB, resetMerchant } from '../merchant/helpers'
 import { POST as taskPost } from '../../app/api/app/agents/[id]/tasks/route'
 import { POST as finishPost } from '../../app/api/app/tasks/[ref]/route'
@@ -15,17 +17,15 @@ import { GET as roomGet } from '../../app/api/app/room/route'
 import { GET as learnedGet } from '../../app/api/app/learned/route'
 
 const ready = await prepareDb()
-const SECRET = process.env.SHOPIFY_API_SECRET!
-const KEY = process.env.SHOPIFY_API_KEY!
-const req = (url: string, method = 'GET', body?: unknown, opts: { auth?: boolean; domain?: string } = {}) => new Request(`http://localhost${url}`, {
-  method, headers: { ...(opts.auth === false ? {} : { authorization: `Bearer ${signSessionToken({ dest: `https://${opts.domain ?? NW.domain}`, sub: '7' }, SECRET, KEY)}` }), 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
-})
+const req = (url: string, method = 'GET', body?: unknown, opts: { auth?: boolean; domain?: string } = {}) => (use(opts.auth === false ? null : opts.domain ?? NW.domain), new Request(`http://localhost${url}`, {
+  method, headers: webHeaders(), ...(body ? { body: JSON.stringify(body) } : {}),
+}))
 const ctx = <T,>(p: T) => ({ params: Promise.resolve(p) })
 const AGENT = 'store:inventory_watcher'
 const clean = () => admin(db => db.query(`delete from cases where org_id = any($1) and kind = 'owner_task'`, [[NW.org, HB.org]]))
 
 describe.skipIf(!ready)('/api/app tasks, room and learned', () => {
-  beforeAll(async () => { await resetMerchant(NW); await clean() })
+  beforeAll(async () => { await resetMerchant(NW); await clean(); await loadSessions(NW, HB) })
   afterAll(clean)
 
   it('POST /agents/:id/tasks gives the task; POST /tasks/:ref closes it; the room shows both', async () => {

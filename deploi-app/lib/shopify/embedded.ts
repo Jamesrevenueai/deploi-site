@@ -61,10 +61,11 @@ export const isEmbeddedTemplate = (key: string) => (EMBEDDED_TEMPLATES as readon
 export const isShopifyLibraryAgent = (key: string) => shopifyLibraryAgentKeys().includes(key)
 
 export const EMBEDDED_FEATURES: EmbeddedFeature[] = [
-  { key: 'overview', path: '/shopify', label: 'Overview', nav: true, ready: () => true },
-  { key: 'agents', path: '/shopify/agents', label: 'Agents', nav: true, ready: () => true },
+  { key: 'overview', path: '/shopify', label: 'Command center', nav: true, ready: () => true },
+  { key: 'agents', path: '/shopify/agents', label: 'Agent library', nav: true, ready: () => true },
   { key: 'agents', path: '/shopify/agents/new', label: 'Create agent', nav: false, ready: () => true },
   { key: 'agents', path: '/shopify/agents/[id]', label: 'Agent', nav: false, ready: () => true },
+  { key: 'agents', path: '/shopify/agents/[id]/settings', label: 'Agent authorization', nav: false, ready: () => true },
   { key: 'approvals', path: '/shopify/inbox', label: 'Approvals', nav: true, ready: () => true },
   { key: 'issues', path: '/shopify/issues', label: 'Issues', nav: true, ready: () => true },
   { key: 'issues', path: '/shopify/issues/[id]', label: 'Issue', nav: false, ready: () => true },

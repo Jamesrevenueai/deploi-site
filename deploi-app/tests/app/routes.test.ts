@@ -1,13 +1,15 @@
 /**
- * The /api/app endpoints over HTTP handlers with an embedded Shopify session token (no cookies): they resolve the
+ * The /api/app endpoints over HTTP handlers as the Deploi web app calls them (the signed-in session): they resolve the
  * organization from the session, answer with the contract's shapes, refuse a request without a session, map
  * engine errors to their status codes and never take an organization id from the request.
  */
 import '../merchant/env'
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { prepareDb } from '../db/helpers'
 import { admin } from '../../lib/db'
-import { signSessionToken } from '../../lib/connectors/shopify/auth'
+import { loadSessions, use, webHeaders } from './web-session'
+// the web app's session cookie (tests/app/web-session.ts); a Shopify session token is scoped to the shop's embedded agents (tests/shopify/app-gating.test.ts)
+vi.mock('@/lib/auth', async importOriginal => ({ ...(await importOriginal<typeof import('../../lib/auth')>()), ...(await import('./web-session')).authMock }))
 import { NW, resetMerchant } from '../merchant/helpers'
 import { GET as wsGet, POST as wsPost } from '../../app/api/app/workspace/route'
 import { GET as ccGet } from '../../app/api/app/command-center/route'
@@ -20,11 +22,9 @@ import { POST as teamChatPost } from '../../app/api/app/chat/route'
 import { POST as needsPost } from '../../app/api/app/needs-you/[id]/route'
 
 const ready = await prepareDb()
-const SECRET = process.env.SHOPIFY_API_SECRET!
-const KEY = process.env.SHOPIFY_API_KEY!
-const req = (url: string, method = 'GET', body?: unknown, auth = true) => new Request(`http://localhost${url}`, {
-  method, headers: { ...(auth ? { authorization: `Bearer ${signSessionToken({ dest: `https://${NW.domain}`, sub: '7' }, SECRET, KEY)}` } : {}), 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
-})
+const req = (url: string, method = 'GET', body?: unknown, auth = true) => (use(auth ? NW.domain : null), new Request(`http://localhost${url}`, {
+  method, headers: webHeaders(), ...(body ? { body: JSON.stringify(body) } : {}),
+}))
 const ctx = <T,>(p: T) => ({ params: Promise.resolve(p) })
 const AGENT = encodeURIComponent('store:inventory_watcher')
 const clean = () => admin(async db => {
@@ -34,7 +34,7 @@ const clean = () => admin(async db => {
 })
 
 describe.skipIf(!ready)('/api/app endpoints', () => {
-  beforeAll(async () => { await resetMerchant(NW); await clean() })
+  beforeAll(async () => { await resetMerchant(NW); await clean(); await loadSessions(NW) })
   afterAll(clean)
 
   it('workspace and command center answer for the session organization; a bad workspace is a 400', async () => {

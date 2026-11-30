@@ -1,17 +1,18 @@
 /** Agent -> scan plan, plus the qualification rules for standing authorization. */
+import { isRegulated, REGULATED_REASON } from '../compliance/regulated'
 import type { Db } from '../db'
 import { getCheck } from '../engine/registry'
 import type { ScanPlan, PlannedCheck } from '../engine/plan'
 import type { ResourceRecord } from '../engine/types'
 import { loadReference, moneyCents, type ReferenceIndex } from './references'
 import { actionField, actionType, inScope, parsePolicy, writableFields, type AgentPolicy } from './policy'
-import { allAgentCheckKeys, correctionCapability, isWatchCheck } from '../engine/capabilities'
+import { allAgentCheckKeys, correctionCapability, resolveWatchCheck } from '../engine/capabilities'
 import type { Platform } from '../engine/types'
 
 export type AgentRow = { id: string; org_id: string; connection_id: string; name: string; task_text: string; status: 'draft' | 'active' | 'paused' | 'revoked' | 'deleted'; active_policy_id: string | null; schedule: AgentPolicy['schedule']; next_run_at: string | null; last_run_at: string | null; created_by: string; created_at: string; updated_at: string }
 export type PolicyRow = { id: string; org_id: string; agent_id: string; version: number; policy: AgentPolicy; policy_hash: string; summary: unknown; status: 'pending_grant' | 'active' | 'superseded' | 'revoked' | 'discarded'; requires_grant: boolean; created_by: string; created_at: string; granted_by: string | null; granted_at: string | null; revoked_at: string | null; revoke_reason: string | null }
 
-export type AgentContext = { agent: AgentRow; policyRow: PolicyRow; policy: AgentPolicy; plan: ScanPlan; platform: Platform }
+export type AgentContext = { agent: AgentRow; policyRow: PolicyRow; policy: AgentPolicy; plan: ScanPlan; platform: Platform; regulated?: boolean }
 
 
 /** The agent's active, granted policy as a scan plan. Null when the agent may not act (no active grant). */
@@ -38,15 +39,16 @@ export async function loadAgentContext(db: Db, agentId: string): Promise<AgentCo
     checks.push({ check, config: check.parseConfig(config), version: policyRow.version })
   }
   for (const key of policy.watch) {
-    const check = isWatchCheck(platform, key) ? getCheck(key) : undefined
-    if (check) checks.push({ check, config: check.parseConfig(check.defaultConfig), version: policyRow.version })
+    const resolved = resolveWatchCheck(platform, key)
+    const check = resolved ? getCheck(resolved) : undefined
+    if (check && !checks.some(c => c.check.key === check.key)) checks.push({ check, config: check.parseConfig(check.defaultConfig), version: policyRow.version })
   }
   const plan: ScanPlan = {
     agentId: agent.id, policyId: policyRow.id, policyVersion: policyRow.version, checks,
     scope: (r: ResourceRecord) => inScope(policy, String(r.productId ?? ''), Array.isArray(r.productTags) ? (r.productTags as string[]) : []),
     references, currency: conn?.currency ?? null, ownedCheckKeys: allAgentCheckKeys(),
   }
-  return { agent, policyRow, policy, plan, platform }
+  return { agent, policyRow, policy, plan, platform, regulated: await isRegulated(db, agent.org_id) }
 }
 
 export type Qualification = { covered: boolean; reasons: string[]; blockers: string[] }
@@ -60,6 +62,7 @@ export function qualifies(ctx: AgentContext, input: { actionKey: string; change:
   const reasons: string[] = [], blockers: string[] = []
   if (agent.status !== 'active') blockers.push(`agent is ${agent.status}`)
   if (policyRow.status !== 'active') blockers.push('authorization is not active')
+  if (ctx.regulated) blockers.push(REGULATED_REASON)
   if (policy.approvalMode === 'draft') blockers.push('agent is drafts only: it never makes changes')
   else if (policy.approvalMode !== 'autonomous') blockers.push('agent is in review mode: each change needs approval')
   else if (!policy.validUntil) blockers.push('the authorization to change the store without asking has no end date')
@@ -71,8 +74,8 @@ export function qualifies(ctx: AgentContext, input: { actionKey: string; change:
   if (!field || !writableFields(policy, ctx.platform).includes(field)) blockers.push(`field "${field ?? 'unknown'}" is not writable for this agent`); else reasons.push(`field "${field}" is writable`)
   const pid = String(input.record.productId ?? '')
   if (!inScope(policy, pid, Array.isArray(input.record.productTags) ? (input.record.productTags as string[]) : [])) blockers.push('the product is outside the agent\'s scope or is an exception'); else reasons.push('the product is inside the agent\'s scope')
-  if (input.actionKey === 'shopify.product.unpublish' && !policy.rules.publication?.allowUnpublish) blockers.push('unpublishing is not authorized')
-  if (input.actionKey === 'shopify.variant.set_sku' && input.change.from && !policy.rules.sku?.allowOverwrite) blockers.push('overwriting an existing SKU is not authorized')
+  if (type === 'publication' && input.change.to === false && !policy.rules.publication?.allowUnpublish) blockers.push('unpublishing is not authorized')
+  if (type === 'sku' && input.change.from && !policy.rules.sku?.allowOverwrite) blockers.push('overwriting an existing SKU is not authorized')
   if (type === 'price' && policy.rules.price) {
     const before = moneyCents(String(input.change.from ?? '')), after = moneyCents(String(input.change.to ?? ''))
     const max = policy.rules.price.maxChangePct

@@ -93,7 +93,7 @@ describe.skipIf(!ready)('/api/app endpoints', () => {
     expect(hist.map(m => m.via ?? 'text')).toEqual(['text', 'text', 'voice', 'text'])
     expect(await admin(db => db.one(`select via from agent_chat_messages where org_id = $1 and text = 'what is low on stock'`, [NW.org]))).toEqual({ via: 'voice' })
     r = await teamChatPost(req('/x', 'POST', { text: 'sing me a song', workspace: 'store' }))
-    expect((await r.json()).messages[1].text).toMatch(/^I can't answer that without AI turned on/)
+    expect((await r.json()).messages[1].text).toMatch(/^AI answers are not switched on yet/)
   })
 
   it('needs-you: an unknown item is a 404, a bad decision a 400', async () => {

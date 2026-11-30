@@ -50,11 +50,9 @@ api_version = "2026-10"
   topics = ["app/uninstalled", "app/scopes_update", "products/create", "products/update", "products/delete", "inventory_levels/update", "inventory_items/update"]
   uri = "https://app.getdeploi.com/api/shopify/webhooks"
 
-  # Agent events (lib/events): products/* and inventory_* (above) are routed to the agents too, and discount changes
-  # here. Order, fulfillment, customer, refund and return topics need protected customer data: phase 2, after approval.
-  [[webhooks.subscriptions]]
-  topics = ["discounts/create", "discounts/update"]
-  uri = "https://app.getdeploi.com/api/shopify/webhooks"
+  # No discounts/* topics here: they need read_discounts, which the launch scopes leave out (Shopify refuses to release a
+  # version that subscribes to a topic without its scope). Order, fulfillment, customer, refund and return topics need
+  # protected customer data: phase 2, after approval.
 
   # mandatory privacy compliance topics (configurable only here or in the Dev Dashboard). Deploi answers them:
   #   customers/data_request -> an encrypted export of everything held for that customer, downloaded by the merchant

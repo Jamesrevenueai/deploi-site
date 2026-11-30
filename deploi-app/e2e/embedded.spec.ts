@@ -25,9 +25,9 @@ function idToken(shop: string, secret = SECRET): string {
 async function stubAppBridge(page: Page, shop: string, secret = SECRET) {
   await page.route('https://cdn.shopify.com/shopifycloud/app-bridge.js', route => route.fulfill({
     contentType: 'application/javascript',
-    // the real App Bridge renders <ui-nav-menu> in the admin sidebar, not inside the app frame
+    // the real App Bridge renders <s-app-nav> in the admin sidebar, not inside the app frame
     body: `window.shopify = { idToken: async () => ${JSON.stringify(idToken(shop, secret))} };
-      document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'ui-nav-menu{display:none}'; document.head.appendChild(s) });`,
+      document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 's-app-nav{display:none}'; document.head.appendChild(s) });`,
   }))
 }
 
@@ -96,7 +96,7 @@ test('inside Shopify only ready features are reachable: the menu lists them and 
   await stubAppBridge(page, SHOP)
   const res = await page.goto(`/shopify?shop=${SHOP}`)
   const html = await res!.text()
-  const menu = html.slice(html.indexOf('<ui-nav-menu'), html.indexOf('</ui-nav-menu>'))
+  const menu = html.slice(html.indexOf('<s-app-nav'), html.indexOf('</s-app-nav>'))
   const hrefs = [...menu.matchAll(/href="([^"]+)"/g)].map(m => m[1])
   expect(hrefs).toContain('/shopify/agents')
   expect(hrefs).toContain('/shopify/privacy')

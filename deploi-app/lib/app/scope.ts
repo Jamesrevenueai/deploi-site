@@ -11,7 +11,7 @@
  */
 import type { Db } from '../db'
 import type { Actor } from '../engine/actor'
-import { isEmbeddedTemplate } from '../shopify/embedded'
+import { isEmbeddedTemplate } from '../shopify/embedded-templates'
 import type { AgentSource } from './team'
 
 export type AppScope = { shop: string; connectionId: string | null; allowed: Set<string> }

@@ -23,7 +23,6 @@ import { notFound } from 'next/navigation'
 import { agentsFor } from '../packs/registry'
 import '../packs/all'
 import { agentByKey } from '../library/config'
-import type { TemplateKey } from '../agents/templates'
 
 export type EmbeddedFeatureKey =
   | 'overview' | 'agents' | 'approvals' | 'issues' | 'activity' | 'rules' | 'connections' | 'connect' | 'weekly'
@@ -41,12 +40,8 @@ export type EmbeddedFeature = {
   hiddenWhy?: string
 }
 
-/**
- * Engine templates offered inside Shopify. Hidden: Supplier Coordinator (needs purchase orders imported on
- * the web app; the embedded app has no import page) and Competitor & Trend Watcher (reads other stores'
- * public pages; two implementations still await a decision, docs/COMPETITOR-WATCHER-DECISION.md).
- */
-export const EMBEDDED_TEMPLATES: readonly TemplateKey[] = ['inventory_watcher', 'supplier_chaser', 'store_health_checker']
+/** Engine templates offered inside Shopify (lib/shopify/embedded-templates.ts says which are hidden and why). */
+export { EMBEDDED_TEMPLATES, isEmbeddedTemplate } from './embedded-templates'
 
 /** Shopify App Pricing is live (the Plan page links to Shopify's hosted plan page). */
 const billingOn = () => (process.env.BILLING_REQUIRED ?? '').trim() === 'true'
@@ -57,7 +52,6 @@ export function shopifyLibraryAgentKeys(): string[] {
   return agentsFor('shopify').filter(a => a.status === 'working' && agentByKey(a.key)).map(a => a.key)
 }
 
-export const isEmbeddedTemplate = (key: string) => (EMBEDDED_TEMPLATES as readonly string[]).includes(key)
 export const isShopifyLibraryAgent = (key: string) => shopifyLibraryAgentKeys().includes(key)
 
 export const EMBEDDED_FEATURES: EmbeddedFeature[] = [

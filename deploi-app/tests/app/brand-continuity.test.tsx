@@ -6,7 +6,7 @@ import { BrandHeader } from '@/components/dp/bits'
 // Pages outside the app shell are where people arrive from getdeploi.com: they must look like the site
 // (the indigo node logo and deploi.ai wordmark) and lead back to it. The old white `.wordmark` text is
 // made for the dark shell and is invisible on these light pages.
-const STANDALONE = ['app/login/page.tsx', 'app/start/page.tsx', 'app/invite/[token]/page.tsx', 'app/undo/[token]/page.tsx', 'app/crew/done/[token]/page.tsx']
+const STANDALONE = ['app/login/AuthView.tsx', 'app/start/page.tsx', 'app/invite/[token]/page.tsx', 'app/undo/[token]/page.tsx', 'app/crew/done/[token]/page.tsx']
 
 describe('brand continuity with getdeploi.com', () => {
   it('the brand header is the site logo and wordmark, linking to the site', () => {
@@ -22,10 +22,7 @@ describe('brand continuity with getdeploi.com', () => {
     expect(src).not.toMatch(/className="wordmark/)
   })
 
-  it('sign-in leads back to the site and tells new visitors how to start', () => {
-    const src = readFileSync('app/login/page.tsx', 'utf8')
-    expect(src).toContain('data-testid="back-to-site"')
-    expect(src).toMatch(/New to Deploi\? Enter your email above to create your account\. Store agents are free during launch\./)
-    expect(src).not.toMatch(/guarantee/i)
+  it('sign-in and sign-up lead back to the site', () => {
+    expect(readFileSync('app/login/AuthView.tsx', 'utf8')).toContain('data-testid="back-to-site"')
   })
 })

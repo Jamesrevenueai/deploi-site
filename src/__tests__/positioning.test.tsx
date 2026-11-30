@@ -44,7 +44,7 @@ describe('positioning', () => {
     try {
       const { container } = render(<MemoryRouter><Signup /></MemoryRouter>)
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Get started free.')
-      expect(screen.getByTestId('app-create')).toHaveAttribute('href', 'https://app.example.test/login')
+      expect(screen.getByTestId('app-create')).toHaveAttribute('href', 'https://app.example.test/signup')
       expect(container.textContent).toMatch(/Inventory Watcher, Supplier Chaser, Store Health Checker/)
       expect(container.querySelector('#early-access form')).toHaveAccessibleName('Apply for a paid pilot')
       expect(container.textContent).not.toMatch(/guarantee|live now/i)

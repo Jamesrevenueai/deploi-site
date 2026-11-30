@@ -17,7 +17,7 @@ function SelfServeSignup() {
   return (
     <div className="page">
       <PageHero eyebrow="Sign up" title="Get started free." lead={`Create your ${BRAND} account with your email: no password, no card. ${STORE_LAUNCH.free ? `During launch the store agents (${STORE_LAUNCH.agents.join(', ')}) are free. ` : ''}Every agent starts with drafts only, and nothing changes in your business until you allow it.`}>
-        <a href={`${env.appUrl}/login`} className="btn btn-primary" data-testid="app-create">Create your account</a>
+        <a href={`${env.appUrl}/signup`} className="btn btn-primary" data-testid="app-create">Create your account</a>
         <a href={`${env.appUrl}/login`} className="btn btn-ghost" data-testid="app-signin">Sign in to the app</a>
       </PageHero>
       <Section>

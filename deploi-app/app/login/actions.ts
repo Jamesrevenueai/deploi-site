@@ -53,15 +53,18 @@ export async function devSignUp(formData: FormData) {
   redirect(safeNext(formData.get('next')) ?? homeFor({ role: p.role, orgType: p.org_type, agencyId: p.agency_id }))
 }
 
+/** Sends the one-time link. New or returning: Supabase creates the account on first use. `from=signup` keeps the
+ *  visitor on /signup for the result; the callback then sends a new account to /start (homeFor). */
 export async function magicLink(formData: FormData) {
-  if (await limited('magic_link_ip')) redirect('/login?error=too-many-attempts')
+  const back = formData.get('from') === 'signup' ? '/signup' : '/login'
+  if (await limited('magic_link_ip')) redirect(`${back}?error=too-many-attempts`)
   const email = String(formData.get('email') ?? '').trim().toLowerCase()
-  if (!email) redirect('/login?error=email-required')
-  if (await limited('magic_link_email', `email:${email.slice(0, 190)}`)) redirect('/login?error=too-many-attempts')
+  if (!email) redirect(`${back}?error=email-required`)
+  if (await limited('magic_link_email', `email:${email.slice(0, 190)}`)) redirect(`${back}?error=too-many-attempts`)
   const { supabaseServer } = await import('@/lib/supabase/server')
   const sb = await supabaseServer()
   const next = safeNext(formData.get('next'))
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: `${env.appUrl}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}` } })
-  if (error) { log.warn('auth.magiclink.failed', { code: error.code }); redirect(next ? `${next}?error=send-failed` : '/login?error=send-failed') }
-  redirect(next ? `${next}?sent=1` : '/login?sent=1')
+  if (error) { log.warn('auth.magiclink.failed', { code: error.code }); redirect(next ? `${next}?error=send-failed` : `${back}?error=send-failed`) }
+  redirect(next ? `${next}?sent=1` : `${back}?sent=1`)
 }

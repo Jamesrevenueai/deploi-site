@@ -93,3 +93,15 @@ export const BTN_PRIMARY = 'min-height: 44px; padding: 0 18px; border: 0; border
 export const BTN_SECONDARY = 'min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid #C7D2FE; background: #FFFFFF; color: #3730A3; font: inherit; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-decoration: none;'
 export const CARD = 'border: 1px solid #E0E7FF; border-radius: 18px;'
 export const H2 = 'margin: 0; font-size: 17px; font-weight: 800; color: #1E1B4B;'
+
+/**
+ * The logo and wordmark as the marketing site shows them, linking back to it, for pages outside the app
+ * shell (sign-in, first run, invitations, undo links) so they read as the same product as getdeploi.com.
+ */
+export function BrandHeader({ siteUrl }: { siteUrl: string }) {
+  return (
+    <a href={siteUrl} data-testid="brand-header" aria-label="Deploi home" style={css('display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 28px; text-decoration: none;')}>
+      <LogoMark size={36} /><Wordmark size={22} />
+    </a>
+  )
+}

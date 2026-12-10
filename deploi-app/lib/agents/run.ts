@@ -7,7 +7,6 @@
  * merchant with the reason. Pausing or revoking mid-run closes the remaining queued writes.
  */
 import { admin } from '../db'
-import { orgIndustry } from '../compliance/industry'
 import { audit } from '../engine/audit'
 import { EngineError } from '../engine/errors'
 import { runScan } from '../engine/scan'
@@ -118,8 +117,7 @@ export async function runAgent(agentId: string, opts: { trigger: AgentRunTrigger
       for (const p of proposals) await db.query(`update proposals set status_reason = $2 where id = $1`, [p.id, 'draft: this agent only shows changes; it may not make them'])
       return []
     }
-    // the regulated-industry lock: an autonomous grant runs like review mode (lib/compliance/industry.ts)
-    if (ctx.policy.approvalMode !== 'autonomous' || (await orgIndustry(db, ctx.agent.org_id)).regulated) { counts.awaitingApproval = proposals.length; return [] }
+    if (ctx.policy.approvalMode !== 'autonomous') { counts.awaitingApproval = proposals.length; return [] }
     const today = await db.one<{ n: string }>(
       `select count(*)::text as n from approvals a join proposals p on p.id = a.proposal_id where p.agent_id = $1 and a.approver_kind = 'standing_authorization'
        and a.approved_at >= date_trunc('day', now()) and a.revoked_at is null`, [agentId])

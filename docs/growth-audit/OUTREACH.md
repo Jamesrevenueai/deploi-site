@@ -1,33 +1,27 @@
-# Outreach message: the $149 Growth Audit (local service businesses)
+# Outreach message for local service businesses
 
-Send it only to a business email address that is published for business enquiries. Send to one person at a time,
-personalised, and never to a purchased list. Do not send to healthcare, legal or financial businesses: audits are not
-offered to them yet.
+**Rules before sending:**
+- Send one at a time, to a business you looked at yourself.
+- Put one real finding in each message (checklist steps 1–5, observed that day).
+- **No** healthcare, legal or financial businesses.
+- **No** guarantees.
 
----
+**Subject:** One thing on {{website}} that may be costing you calls
 
-**Subject:** A quick look at how <Business> shows up online
+Hi {{first name}},
 
-Hi <first name>,
+I looked at {{website}} today and noticed {{one real finding with evidence, e.g. "your phone number isn't tappable on a phone, so mobile visitors have to copy it by hand"}}. I run Deploi, and for $149 I'll send you a full audit of your website within 7 days: speed, search basics, your Google Business Profile and reviews, contact paths, and a sampled look at how AI assistants answer questions about businesses like yours. Every finding comes with the exact fix, written out. If it isn't delivered within 7 days you get a full refund, and if you start a Deploi plan within 60 days the $149 is credited to it. It's a report of what I find, not a promise of rankings or leads. Reply "audit" and I'll send the link.
 
-I looked at <Business>'s website and Google listing this week and noticed <one specific, true observation, for example
-"your service pages don't load their text until the page finishes running scripts" or "the hours on your website and on
-Google don't match">. For $149 we'll send you a plain-English audit within 7 days. It covers speed on phones, your Google
-Business Profile, page titles, reviews and replies, your service and area pages, and a sampled check of what AI assistants
-say. Each finding comes with the exact fix. If it's late, you get a full refund, and if you start our monthly service
-within 60 days the $149 is credited. We don't promise rankings or leads. You'll see exactly what we found and how to fix it.
-Reply "yes" and I'll send the link: getdeploi.com/growth-audit.
-
-<Your name>, Deploi
+{{Your name}}, Deploi
+support@getdeploi.com
 
 ---
-Deploi · <business postal address> · support@getdeploi.com
-You're receiving this because your business email is listed publicly. Reply "stop" and we won't email you again.
+You're receiving this one-time message because your business's website is public. Reply "no thanks" or "unsubscribe" and you won't hear from us again.
+Deploi · James Investments and Real Estate Holdings LLC · {{business mailing address}}
 
----
-
-**Rules for every send (CAN-SPAM)**
-- The subject describes the email honestly; no "Re:" or "Fwd:" on a first message.
-- Keep the real postal address in the footer. Replace the placeholder before the first send.
-- Honour a "stop" or "unsubscribe" reply within 10 business days. Keep a do-not-contact list and check it before every send.
-- Send from a mailbox you read, for example support@getdeploi.com, under the name of a real person.
+**CAN-SPAM notes:**
+- Use an accurate From name and a subject that isn't misleading.
+- Include the physical postal address. Fill the placeholder; a registered PO box or street address is required.
+- Honour opt-outs within 10 business days and keep a do-not-contact list.
+- Don't buy email lists.
+- Confirm the exact legal-name casing with the Ohio filing before sending.

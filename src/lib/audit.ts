@@ -46,7 +46,7 @@ export function auditPayload(fd: FormData): AuditPayload | { error: string } | {
 
 export const auditRequestUrl = (cfg: { appApiUrl: string } = env) => (cfg.appApiUrl ? `${cfg.appApiUrl}/api/public/audit-request` : '')
 /** The Stripe Payment Link the founder creates (decision 2). Empty until it is set. */
-export const auditPaymentLink = (cfg: { auditPaymentLink: string } = env) => (/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(cfg.auditPaymentLink) ? cfg.auditPaymentLink : '')
+export const auditPaymentLink = (cfg: { growthAuditPaymentLink: string } = env) => (/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(cfg.growthAuditPaymentLink) ? cfg.growthAuditPaymentLink : '')
 
 export async function submitAuditRequest(p: AuditPayload, opts: { fetchImpl?: typeof fetch; url?: string } = {}): Promise<{ ok: true }> {
   const url = opts.url ?? auditRequestUrl()

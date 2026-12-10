@@ -120,28 +120,6 @@ export function PlanScreen() {
           : <>Billed by card through Stripe. Extra actions {dollars(CATALOG.office.overage.actionPriceCents)} per {CATALOG.office.overage.unitActions}, extra texts {dollars(CATALOG.office.overage.textPriceCents)} per {CATALOG.office.overage.unitTexts}, up to your cap. {CATALOG.office.bundleDiscountPercent}% off Office with a Store plan.</>}
         {' '}<Link href={`${base}/team`} style={css('color: #4F46E5; font-weight: 700;')}>Back to the agent library</Link>
       </p>
-      <GrowthOffers />
     </div>
-  )
-}
-
-/** Growth (same catalog as getdeploi.com/pricing): the $149 audit and the add-on, with their honest delivery terms. */
-function GrowthOffers() {
-  const { audit, addOn } = CATALOG.growth
-  const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://getdeploi.com'
-  return (
-    <section data-testid="growth-offers" aria-label="Growth" style={css('display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;')}>
-      <article style={css('background: #FFFFFF; border: 1px solid #E0E7FF; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 8px;')}>
-        <h3 style={css('margin: 0; font-size: 17px; font-weight: 800; color: #1E1B4B;')}>{audit.name} · <span data-testid="growth-audit-price">{dollars(audit.priceCents)}</span> one time</h3>
-        <p style={css('margin: 0; font-size: 14px; line-height: 1.55; color: #3730A3;')}>Delivered within {audit.deliveryDays} days. {audit.delivery} {audit.refund} {audit.credit}</p>
-        <p style={css('margin: 0; font-size: 13px; color: #4338CA;')}>{audit.excludedNote}</p>
-        <a href={`${site}/growth-audit`} style={css('color: #4F46E5; font-weight: 700; font-size: 14px;')}>Get a {dollars(audit.priceCents)} Growth Audit</a>
-      </article>
-      <article style={css('background: #FFFFFF; border: 1px solid #E0E7FF; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 8px;')}>
-        <h3 style={css('margin: 0; font-size: 17px; font-weight: 800; color: #1E1B4B;')}>{addOn.name} add-on · <span data-testid="growth-addon-price">{dollars(addOn.monthlyCents)}</span> / month</h3>
-        <p data-testid="growth-addon-delivery" style={css('margin: 0; font-size: 14px; line-height: 1.55; color: #3730A3;')}>In development. {addOn.delivery}</p>
-        <p style={css('margin: 0; font-size: 13px; color: #4338CA;')}>{addOn.promise}</p>
-      </article>
-    </section>
   )
 }

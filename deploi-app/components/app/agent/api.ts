@@ -1,12 +1,15 @@
 /** Client calls of the agent dashboard to the /api/app endpoints (lib/app/contract.ts). */
 import type { DelegatedTask, AgentAutonomy, AgentDashboard, AutonomyResult, ChatMessage, Instruction, NeedsYouDecision } from '@/lib/app/contract'
+import { embeddedAuthHeader, requestCredentials } from '@/components/store/api'
 
 export class ApiError extends Error { constructor(public status: number, public code: string, message: string) { super(message); this.name = 'ApiError' } }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch(path, { method, credentials: 'same-origin', headers: body === undefined ? undefined : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
+    // the web app authenticates with its session cookie; inside Shopify every call carries the App Bridge id token
+    const headers = { ...(await embeddedAuthHeader()), ...(body === undefined ? {} : { 'content-type': 'application/json' }) }
+    res = await fetch(path, { method, credentials: requestCredentials(), headers: Object.keys(headers).length ? headers : undefined, body: body === undefined ? undefined : JSON.stringify(body) })
   } catch { throw new ApiError(0, 'network', 'Could not reach Deploi. Check your connection and try again.') }
   const json = await res.json().catch(() => ({})) as { ok?: boolean; error?: string; message?: string } & T
   if (!res.ok || json.ok === false) throw new ApiError(res.status, json.error ?? 'error', friendly(res.status, json.error, json.message))
@@ -35,5 +38,6 @@ export const agentApi = {
   giveTask: async (id: string, text: string) => (await call<{ task: DelegatedTask }>('POST', `${base(id)}/tasks`, { text })).task,
   finishTask: (ref: string, op: 'done' | 'cancel') => call<{ task: { ref: string; status: string } }>('POST', `/api/app/tasks/${encodeURIComponent(ref)}`, { op }),
   runCheck: async (id: string) => (await call<{ result: { summary: string } }>('POST', `${base(id)}/run`)).result,
+  setPaused: async (id: string, paused: boolean) => (await call<{ dashboard: AgentDashboard }>('POST', `${base(id)}/pause`, { paused })).dashboard,
   decide: async (needsYouId: string, decision: 'approve' | 'decline') => (await call<{ result: NeedsYouDecision }>('POST', `/api/app/needs-you/${encodeURIComponent(needsYouId)}`, { decision })).result,
 }

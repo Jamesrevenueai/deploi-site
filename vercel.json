@@ -1,8 +1,8 @@
 {
-  "ignoreCommand": "P=${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}; git cat-file -e \"$P^{commit}\" 2>/dev/null || exit 1; git diff --quiet \"$P\" HEAD -- . ':(exclude)deploi-app' deploi-app/lib/library/agent-library.json deploi-app/lib/library/bot-svg.ts",
+  "ignoreCommand": "bash scripts-for-site/ignore-build.sh",
   "rewrites": [
     {
-      "source": "/((?!assets/|.*\\..*).*)",
+      "source": "/((?!assets/|api/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

@@ -12,7 +12,7 @@ export const shopifyConfig = {
    * approves it once at install and the agents can fix at connect. No protected customer data scope.
    * Must match [access_scopes].scopes in shopify.app.toml.
    */
-  get scopes() { return list(e('SHOPIFY_SCOPES') || INSTALL_SCOPES.join(',')) },
+  get scopes() { return list(e('SHOPIFY_SCOPES') || ((process.env.VERCEL_ENV ?? '').trim() === 'production' ? LAUNCH_SCOPES : INSTALL_SCOPES).join(',')) },
   /**
    * Scopes asked for at runtime (App Bridge `shopify.scopes.request`) only when a merchant turns on a correction no
    * ready agent uses (sales channel publication). Must match [access_scopes].optional_scopes in shopify.app.toml.
@@ -51,8 +51,16 @@ export const OPTIONAL_SCOPES = ['read_publications', 'write_publications']
  */
 export const LIBRARY_SCOPES = ['read_discounts', 'write_discounts', 'read_orders', 'write_orders', 'read_fulfillments', 'read_customers', 'read_returns', 'write_returns', 'read_shopify_payments_payouts']
 export const PROTECTED_SCOPES = ['read_orders', 'write_orders', 'read_fulfillments', 'read_customers', 'read_returns', 'write_returns']
-/** Everything the app asks for at install: the core store scopes plus the agent library's. Must match both shopify.app.*.toml. */
+/** What Deploi (dev) asks for at install: the core store scopes plus the agent library's, so the nine library agents can run as diagnostics on the development store. Must match shopify.app.deploi-dev.toml and the examples. */
 export const INSTALL_SCOPES = [...REQUIRED_SCOPES, ...LIBRARY_SCOPES]
+/**
+ * What the production app "Deploi" asks for at install (founder decision 2026-11-29): the first App Store submission
+ * ships the three launch agents only (Inventory Watcher, Supplier Chaser, Store Health Checker), so no protected
+ * customer data and no discount, order, return or payout scope. The library scopes come with a later version, after
+ * Shopify approves the protected customer data request. Must match shopify.app.production.toml.
+ */
+export const LAUNCH_SCOPES = [...REQUIRED_SCOPES]
+export const LAUNCH_WRITE_SCOPES = LAUNCH_SCOPES.filter(s => s.startsWith('write_'))
 /** Write scopes requested at install (each is explained in the App Store listing, docs/app-store/LISTING.md). */
 export const INSTALL_WRITE_SCOPES = INSTALL_SCOPES.filter(s => s.startsWith('write_'))
 /** Reads the scan needs. Publications are read only when `read_publications` has been granted (see queries.ts#docFor). */

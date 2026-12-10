@@ -9,7 +9,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { prepareDb } from '../db/helpers'
 import { handleShopifyWebhook } from '../../lib/connectors/shopify/webhooks'
-import { REQUIRED_SCOPES, OPTIONAL_SCOPES, INSTALL_SCOPES, INSTALL_WRITE_SCOPES, PROTECTED_SCOPES } from '../../lib/connectors/shopify/config'
+import { INSTALL_SCOPES, INSTALL_WRITE_SCOPES, PROTECTED_SCOPES, LAUNCH_SCOPES, LAUNCH_WRITE_SCOPES, LIBRARY_SCOPES } from '../../lib/connectors/shopify/config'
 import { NW, resetMerchant } from '../merchant/helpers'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -28,14 +28,19 @@ describe('App Store requirements checked in code', () => {
 
   it('3.2 scopes: every write requested at install is one an agent uses and the listing explains; protected scopes are documented for the data request', () => {
     const listing = readFileSync(path.join(ROOT, 'docs/app-store/LISTING.md'), 'utf8')
-    for (const s of INSTALL_WRITE_SCOPES) expect(listing, `LISTING.md explains ${s}`).toContain(s)
-    for (const s of INSTALL_SCOPES) expect(listing, `LISTING.md explains ${s}`).toContain(s)
+    // the listing is for the production app: it explains exactly the launch scopes and asks for nothing else
+    for (const s of [...LAUNCH_WRITE_SCOPES, ...LAUNCH_SCOPES]) expect(listing, `LISTING.md explains ${s}`).toContain(s)
+    for (const s of LIBRARY_SCOPES) expect(listing, `LISTING.md must not ask for ${s} in the first submission`).not.toContain(s)
+    for (const s of PROTECTED) expect(LAUNCH_SCOPES, `the production app must not request ${s}`).not.toContain(s)
+    // deferred connections are not mentioned anywhere in the listing or the reviewer instructions (founder decision 2026-11-29)
+    for (const f of ['docs/app-store/LISTING.md', '../docs/SHOPIFY_LISTING.md']) expect(readFileSync(path.join(ROOT, f), 'utf8'), f).not.toMatch(/quickbooks|outlook/i)
     expect(INSTALL_SCOPES.filter(s => !s.startsWith('read_') && !s.startsWith('write_'))).toEqual([])
+    expect(INSTALL_WRITE_SCOPES).toContain('write_products')
     const pcd = readFileSync(path.join(ROOT, 'docs/app-store/PROTECTED-CUSTOMER-DATA.md'), 'utf8')
     for (const s of PROTECTED_SCOPES) expect(pcd, `PROTECTED-CUSTOMER-DATA.md covers ${s}`).toContain(s)
     for (const toml of ['shopify.app.toml.example', 'shopify.app.deploi-dev.toml.example', 'shopify.app.deploi-dev.toml', 'shopify.app.production.toml']) {
       const t = readFileSync(path.join(ROOT, toml), 'utf8')
-      expect(/^scopes = "([^"]+)"/m.exec(t)![1].split(','), toml).toEqual(INSTALL_SCOPES)
+      expect(/^scopes = "([^"]+)"/m.exec(t)![1].split(','), toml).toEqual(toml === 'shopify.app.production.toml' ? LAUNCH_SCOPES : INSTALL_SCOPES)
     }
   })
 

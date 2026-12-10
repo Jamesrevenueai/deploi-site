@@ -25,9 +25,9 @@ function idToken(shop: string, secret = SECRET): string {
 async function stubAppBridge(page: Page, shop: string, secret = SECRET) {
   await page.route('https://cdn.shopify.com/shopifycloud/app-bridge.js', route => route.fulfill({
     contentType: 'application/javascript',
-    // the real App Bridge renders <ui-nav-menu> in the admin sidebar, not inside the app frame
+    // the real App Bridge renders <s-app-nav> in the admin sidebar, not inside the app frame
     body: `window.shopify = { idToken: async () => ${JSON.stringify(idToken(shop, secret))} };
-      document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'ui-nav-menu{display:none}'; document.head.appendChild(s) });`,
+      document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 's-app-nav{display:none}'; document.head.appendChild(s) });`,
   }))
 }
 
@@ -46,7 +46,9 @@ test('the admin loads /shopify: App Bridge is the first script, the frame is lim
   const firstScript = head.match(/<script[^>]*>/)![0]
   expect(firstScript).toBe(`<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js" nonce="${nonce}">`)
   expect(head.indexOf(`<meta name="shopify-api-key" content="${KEY}"/>`)).toBeGreaterThan(-1)
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  // the Command center (approved design): greeting, hero, the store's own agents
+  await expect(page.getByTestId('command-center')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening)/ })).toBeVisible()
   // a synthetic demo store needs no beta access card
   await expect(page.getByText('Deploi is in beta')).toHaveCount(0)
   await page.setViewportSize({ width: 1600, height: 900 })
@@ -56,11 +58,21 @@ test('the admin loads /shopify: App Bridge is the first script, the frame is lim
     await expect(page.locator('[aria-busy="true"], .skeleton')).toHaveCount(0)
     await page.screenshot({ path: `${SCREENS}/${name}.png` })
   }
-  await expect(page.getByRole('button', { name: /Run scan/ })).toBeVisible()
+  await expect(page.getByTestId('cc-hero')).toBeVisible()
+  await expect(page.getByTestId('roster').getByText('Stock Guardian')).toBeVisible()
+  // inside Shopify there is no Store | Office switch and no plan or usage box
+  await expect(page.getByRole('radiogroup', { name: 'Workspace' })).toHaveCount(0)
+  await expect(page.getByText('Actions this month')).toHaveCount(0)
   await shot('listing-overview')
+  // the agent dashboard opens from the roster
+  await page.getByTestId('roster').getByRole('link', { name: 'Stock Guardian' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Stock Guardian' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Talk to Stock Guardian' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pause agent' })).toBeVisible()
+  await shot('listing-agent')
   await page.goto(`/shopify/agents?shop=${SHOP}`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Agents' })).toBeVisible()
-  await expect(page.getByText('Stock Guardian').first()).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Agent library' })).toBeVisible()
+  await expect(page.getByTestId('agent-library').locator('article')).toHaveCount(3)
   await shot('listing-agents')
   await page.goto(`/shopify/issues?shop=${SHOP}`)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -96,7 +108,7 @@ test('inside Shopify only ready features are reachable: the menu lists them and 
   await stubAppBridge(page, SHOP)
   const res = await page.goto(`/shopify?shop=${SHOP}`)
   const html = await res!.text()
-  const menu = html.slice(html.indexOf('<ui-nav-menu'), html.indexOf('</ui-nav-menu>'))
+  const menu = html.slice(html.indexOf('<s-app-nav'), html.indexOf('</s-app-nav>'))
   const hrefs = [...menu.matchAll(/href="([^"]+)"/g)].map(m => m[1])
   expect(hrefs).toContain('/shopify/agents')
   expect(hrefs).toContain('/shopify/privacy')
@@ -109,6 +121,9 @@ test('inside Shopify only ready features are reachable: the menu lists them and 
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy requests' })).toBeVisible()
   // the agent templates offered inside Shopify are the three that work on a live store
   await page.goto(`/shopify/agents?shop=${SHOP}`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Agents' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Agent library' })).toBeVisible()
+  for (const name of ['Inventory Watcher', 'Supplier Chaser', 'Store Health Checker']) await expect(page.getByRole('switch', { name: new RegExp(`^Turn (on|off) ${name}$`) })).toBeVisible()
+  await expect(page.getByRole('switch')).toHaveCount(3)
   await expect(page.getByText('Competitor & Trend Watcher')).toHaveCount(0)
+  await expect(page.getByText('Pro plan')).toHaveCount(0)
 })

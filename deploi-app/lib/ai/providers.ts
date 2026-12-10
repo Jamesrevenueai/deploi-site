@@ -6,20 +6,17 @@
  *    model id, the system text, one user message and the output cap; the reply is read from the common
  *    response shapes (content[].text or choices[0].message.content; usage.input_tokens/output_tokens or
  *    prompt_tokens/completion_tokens). Any other shape is a provider error.
- *  - anthropic: the Anthropic Messages API through the official SDK (@anthropic-ai/sdk). Fixed host
- *    api.anthropic.com (outbound purpose `ai`), key AI_API_KEY, no retries inside the SDK (the gateway's
- *    reservation covers exactly one attempt). Routine calls run at low effort, complex calls at medium. When
- *    AI_MODEL_FALLBACK is set, a complex call that the model declines is retried server-side on that model;
- *    the reply says which model served it so the gateway prices it at the higher of the two.
- *    A declined reply (stop_reason refusal) is a provider error: nothing is returned to the agent.
+ *  - anthropic: the Anthropic Messages API through the official SDK (@anthropic-ai/sdk), to api.anthropic.com only.
+ *    Thinking is adaptive (always on for the current models); effort is `low` for routine work and `medium` for
+ *    complex work. A refusal (stop_reason "refusal") is a provider error: nothing it returns is used.
  *  - fake: a function the tests install (setFakeProvider). Refused outside tests (aiConfigProblems).
  */
-import { assertApprovedHost } from '../net/outbound'
 import Anthropic from '@anthropic-ai/sdk'
+import { assertApprovedHost } from '../net/outbound'
 import { aiConfig } from './config'
 
 export type ProviderRequest = { model: string; system: string; input: string; maxOutputTokens: number; tier?: 'routine' | 'complex' }
-export type ProviderReply = { text: string; inputTokens: number | null; outputTokens: number | null; servedBy?: string }
+export type ProviderReply = { text: string; inputTokens: number | null; outputTokens: number | null }
 export type Provider = (req: ProviderRequest) => Promise<ProviderReply>
 
 export class ProviderError extends Error { constructor(message: string, public status = 0) { super(message); this.name = 'ProviderError' } }
@@ -65,25 +62,30 @@ const httpProvider: Provider = async req => {
 }
 
 export const ANTHROPIC_API_URL = 'https://api.anthropic.com'
+type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
+let anthropicFetch: FetchLike | null = null
+/** Tests only: answer the Anthropic SDK's HTTP requests without the network. */
+export function setAnthropicFetch(f: FetchLike | null) { anthropicFetch = f }
 
 const anthropicProvider: Provider = async req => {
   assertApprovedHost(`${ANTHROPIC_API_URL}/v1/messages`, 'ai')
-  const key = aiConfig.apiKey
-  if (!key) throw new ProviderError('the model provider key is not configured')
-  const client = new Anthropic({ apiKey: key, baseURL: ANTHROPIC_API_URL, maxRetries: 0, timeout: aiConfig.timeoutMs })
-  const fallback = req.tier === 'complex' ? aiConfig.modelFallback : ''
+  const key = aiConfig.anthropicApiKey
+  if (!key) throw new ProviderError('the Anthropic key is not configured')
+  const client = new Anthropic({ apiKey: key, baseURL: ANTHROPIC_API_URL, timeout: aiConfig.timeoutMs, maxRetries: 1, ...(anthropicFetch ? { fetch: anthropicFetch } : {}) })
   try {
-    const params = {
-      model: req.model, max_tokens: req.maxOutputTokens, system: req.system,
-      messages: [{ role: 'user' as const, content: req.input }],
-      output_config: { effort: req.tier === 'complex' ? 'medium' as const : 'low' as const },
-    }
-    const msg = fallback
-      ? await client.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: [{ model: fallback }] })
-      : await client.messages.create(params)
-    if (msg.stop_reason === 'refusal') throw new ProviderError('the model declined this request; nothing was used')
-    const text = (msg.content as { type: string; text?: string }[]).filter(b => b.type === 'text').map(b => b.text ?? '').join('')
-    return { text, inputTokens: int(msg.usage?.input_tokens), outputTokens: int(msg.usage?.output_tokens), servedBy: typeof msg.model === 'string' ? msg.model : req.model }
+    const res = await client.messages.create({
+      model: req.model,
+      max_tokens: req.maxOutputTokens,
+      system: req.system,
+      thinking: { type: 'adaptive' },
+      output_config: { effort: req.tier === 'complex' ? 'medium' : 'low' },
+      messages: [{ role: 'user', content: req.input }],
+    })
+    if (res.stop_reason === 'refusal') throw new ProviderError('the model declined this request')
+    const text = res.content.map(b => (b.type === 'text' ? b.text : '')).join('')
+    const u = res.usage
+    const inputTokens = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0)
+    return { text, inputTokens, outputTokens: u.output_tokens ?? null }
   } catch (e) {
     if (e instanceof ProviderError) throw e
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ProviderError('the model provider timed out')

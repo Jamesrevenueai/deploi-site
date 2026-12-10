@@ -8,7 +8,7 @@ import type { Actor } from '../engine/actor'
 import { HttpError } from './request'
 import { isEmbeddedFeatureReady, isEmbeddedTemplate, isShopifyLibraryAgent, type EmbeddedFeatureKey } from '../shopify/embedded'
 
-export const fromShopifyAdmin = (actor: Actor) => actor.kind === 'shopify_user'
+export const fromShopifyAdmin = (actor: Actor): actor is Extract<Actor, { kind: 'shopify_user' }> => actor.kind === 'shopify_user'
 
 const hidden = () => new HttpError(404, 'not_found', 'not found')
 
@@ -37,4 +37,47 @@ export function templatesFor<T extends { key: string }>(actor: Actor, all: reado
 /** A feature that exists only for hidden templates (purchase orders, competitor checks): 404 for a Shopify session. */
 export function assertNotEmbedded(actor: Actor) {
   if (fromShopifyAdmin(actor)) throw hidden()
+}
+
+// ---------------------------------------------------------------- the redesigned app's API (/api/app/*)
+// A Shopify session sees the Store side of its own shop only (lib/app/scope.ts): the feeds filter themselves, and these
+// refuse, with the same 404 as an unknown id, an agent, item, task or side that is not shown inside Shopify.
+
+/** The Office side does not exist inside Shopify. */
+export function assertAppWorkspace(actor: Actor, workspace: unknown) {
+  if (fromShopifyAdmin(actor) && workspace !== null && workspace !== undefined && workspace !== 'store') throw hidden()
+}
+
+/** An agent of the redesigned app (TeamAgent id) that is not one of this shop's embedded agents: 404. */
+export async function assertAppAgent(actor: Actor, id: string) {
+  if (!fromShopifyAdmin(actor)) return
+  const { admin } = await import('../db')
+  const { teamState } = await import('../app/team')
+  const { appScope } = await import('../app/scope')
+  const ok = await admin(async db => { const st = await teamState(db, actor.orgId); return (await appScope(db, actor, actor.orgId, st.sources))!.allowed.has(id) })
+  if (!ok) throw hidden()
+}
+
+/** A needs-you item that is not listed for this shop: 404 (it is decided only through what the embedded app shows). */
+export async function assertAppNeedsYou(actor: Actor, id: string) {
+  if (!fromShopifyAdmin(actor)) return
+  const { needsYou } = await import('../app/feeds')
+  if (!(await needsYou(actor, 'store')).some(i => i.id === id)) throw hidden()
+}
+
+/** A task (owner_task case) that does not belong to one of this shop's embedded agents: 404. */
+export async function assertAppTask(actor: Actor, ref: string) {
+  if (!fromShopifyAdmin(actor)) return
+  const { admin } = await import('../db')
+  const { teamState, refOfCase } = await import('../app/team')
+  const { appScope } = await import('../app/scope')
+  const ok = await admin(async db => {
+    const c = await db.one<{ agent_kind: string | null; agent_ref: string | null; dedupe_key: string; records: { type: string; id: string }[] }>(
+      'select agent_kind, agent_ref, dedupe_key, records from cases where org_id = $1 and ref = $2', [actor.orgId, ref])
+    if (!c) return true // unknown: the task logic answers its own not-found
+    const st = await teamState(db, actor.orgId)
+    const owner = refOfCase(st.idx, c)
+    return owner !== null && (await appScope(db, actor, actor.orgId, st.sources))!.allowed.has(owner)
+  })
+  if (!ok) throw hidden()
 }

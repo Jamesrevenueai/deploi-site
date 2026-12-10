@@ -3,7 +3,7 @@
 # create_app", so the founder creates it once in the Dev Dashboard (docs/FOUNDER_ACTIONS.md). Then a session runs:
 #   shopify app config link --client-id <Client ID> --file-name shopify.app.production.toml   (keep this file's body)
 #   shopify app deploy --config production --allow-updates
-# Same scopes and webhooks as Deploi (dev) (checked by diff). Never commit the client secret (SHOPIFY_API_SECRET).
+# Same webhooks as Deploi (dev); install scopes are the launch subset (LAUNCH_SCOPES), not the dev list. Never commit the client secret (SHOPIFY_API_SECRET).
 client_id = "<SHOPIFY_API_KEY>"
 # must match (or be very close to) the name in the App Store submission form
 name = "Deploi"
@@ -26,7 +26,9 @@ automatically_update_urls_on_dev = false
 # order-, return- and customer-facing commerce agents stay hidden in the embedded app until Shopify approves the
 # protected customer data request; docs/app-store/PROTECTED-CUSTOMER-DATA.md has the phase-2 scopes and topics.
 # read_discounts is not protected.
-scopes = "read_products,write_products,read_inventory,read_locations,read_discounts,write_discounts,read_orders,write_orders,read_fulfillments,read_customers,read_returns,write_returns,read_shopify_payments_payouts"
+# Founder decision 2026-11-29: the first submission ships 3 agents (Inventory Watcher, Supplier Chaser, Store Health Checker),
+# so only the catalog and inventory scopes (config.ts LAUNCH_SCOPES). Deploi (dev) keeps the full library list for diagnostics.
+scopes = "read_products,write_products,read_inventory,read_locations"
 # Asked for at runtime through App Bridge (shopify.scopes.request) only when a merchant turns on publication correction:
 #   read_publications,    which sales channels a product is on; publish / unpublish
 #   write_publications
@@ -48,11 +50,9 @@ api_version = "2026-10"
   topics = ["app/uninstalled", "app/scopes_update", "products/create", "products/update", "products/delete", "inventory_levels/update", "inventory_items/update"]
   uri = "https://app.getdeploi.com/api/shopify/webhooks"
 
-  # Agent events (lib/events): products/* and inventory_* (above) are routed to the agents too, and discount changes
-  # here. Order, fulfillment, customer, refund and return topics need protected customer data: phase 2, after approval.
-  [[webhooks.subscriptions]]
-  topics = ["discounts/create", "discounts/update"]
-  uri = "https://app.getdeploi.com/api/shopify/webhooks"
+  # No discounts/* topics here: they need read_discounts, which the launch scopes leave out (Shopify refuses to release a
+  # version that subscribes to a topic without its scope). Order, fulfillment, customer, refund and return topics need
+  # protected customer data: phase 2, after approval.
 
   # mandatory privacy compliance topics (configurable only here or in the Dev Dashboard). Deploi answers them:
   #   customers/data_request -> an encrypted export of everything held for that customer, downloaded by the merchant

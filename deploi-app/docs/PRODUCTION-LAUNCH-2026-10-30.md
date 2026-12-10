@@ -19,14 +19,13 @@ injects the Supabase access token.
 | Second backup | taken at ~14:45 UTC by a second session, before any change: `public`, `auth` and `storage` (58 tables, 3,024 rows), restore-checked (all 58 counts equal), handed to the owner as `deploi-prod-backup-2026-10-30.tar.gz` |
 | Migration 035 | `20261030000035_role_switch_grants.sql` (from PR #6, renumbered past the agent library) applied at ~15:40 UTC with `launch-migrations.ts dry-run`, then `apply --http=<ref>`, on production (ledger 20 to 21) and deploi-preview (25 to 26). A no-op on Supabase, where `postgres` can already switch into anon/authenticated/service_role (checked first); recorded so the ledgers match the code. Row counts unchanged |
 
-## TODO: drop the archive on or after 2026-12-29 (extended 2026-11-29)
+## TODO: drop the archive on or after 2026-12-29 (moved from 2026-11-29 by the founder on 2026-11-29)
 
-The archived care tables stay in schema `archive` for 60 days. The founder extended the original 30 days by 30 more on
-2026-11-29 (do NOT delete yet). On or after **2026-12-29**, if nothing needed them:
+The archived care tables stay in schema `archive` for 30 days. On or after **2026-12-29** (`KEEP_UNTIL` in `scripts/archive-care-tables.ts`; `drop` refuses before it), if nothing needed them:
 
     npx tsx scripts/archive-care-tables.ts drop --db <url> --confirm-production=makqaqzlylhckijdbjzi --confirm-drop
 
-`drop` refuses before 60 days (`MIN_AGE_DAYS` in `scripts/archive-care-tables.ts`). Without a direct database connection, run the same `drop schema archive cascade` (only after 2026-12-29)
+`drop` refuses before 30 days. Without a direct database connection, run the same `drop schema archive cascade`
 through the Management API after checking `archive._archive_log`.
 
 ## Undo

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The agent dashboard (/agents/:id, components/app/agent) in a DOM, wired to the real /api/app route handlers and
- * the real database: the browser's fetch is answered by the route handlers (with an embedded Shopify session
- * token, as the API tests do), so every click goes UI -> API -> database, and a "reload" renders a fresh
+ * the real database: the browser's fetch is answered by the route handlers (as the signed-in owner of the web app,
+ * as the API tests do), so every click goes UI -> API -> database, and a "reload" renders a fresh
  * dashboard read back from the database. Covers the autonomy level (saved, persisted, shown after reload), the
  * money-guard note and a money action that still waits under "Fully autonomous", standing instructions
  * add/edit/delete, pause/resume through the server action, the voice fallback, chat, empty states and the 404.
@@ -12,7 +12,6 @@ import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach, vi } 
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import { prepareDb } from '../db/helpers'
 import { admin } from '../../lib/db'
-import { signSessionToken } from '../../lib/connectors/shopify/auth'
 import { NW, resetMerchant, merchantActor } from '../merchant/helpers'
 import { registerPackAgents } from '../../lib/packs/registry'
 import { runAgentLoop, type LoopSpec } from '../../lib/events/loop'
@@ -38,8 +37,6 @@ const { default: AgentPage } = await import('../../app/agents/[id]/page')
 const { default: AgentNotFound } = await import('../../app/agents/[id]/not-found')
 
 const ready = await prepareDb()
-const SECRET = process.env.SHOPIFY_API_SECRET!
-const KEY = process.env.SHOPIFY_API_KEY!
 const STORE = 'store:inventory_watcher'
 const PKEY = 'ui_money_fixer'
 const PACK = `pack:${PKEY}`
@@ -55,7 +52,8 @@ async function routeFetch(input: RequestInfo | URL, init?: RequestInit): Promise
   calls.push(`${method} ${url.pathname}`)
   const req = new Request(url, {
     method, body: init?.body as BodyInit | undefined,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${signSessionToken({ dest: `https://${NW.domain}`, sub: '7' }, SECRET, KEY)}` },
+    // the web app's own call: the signed-in owner's session (mocked lib/auth), same origin, no Shopify token
+    headers: { 'content-type': 'application/json', origin: 'http://localhost' },
   })
   const p = url.pathname
   let m: RegExpMatchArray | null

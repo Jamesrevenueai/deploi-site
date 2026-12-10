@@ -10,9 +10,11 @@ export const env = {
   /** Formspree endpoint, used only when VITE_APP_API_URL is empty. */
   formspreeEndpoint: read('VITE_FORMSPREE_ENDPOINT'),
   /** Where Signup and Sign in send people: the Deploi app (VITE_APP_URL, else VITE_APP_API_URL). */
+  appUrl: (read('VITE_APP_URL') || read('VITE_APP_API_URL') || 'https://app.getdeploi.com').replace(/\/+$/, ''),
   /** The service-business sign-up page and form (/service-businesses). Off unless VITE_OFFICE_SIGNUP=on. */
   officeSignup: read('VITE_OFFICE_SIGNUP').toLowerCase() === 'on',
-  /** The Stripe Payment Link for the $149 Growth Audit (founder creates it). Empty until set: the page then says we will email one. */
-  auditPaymentLink: read('VITE_AUDIT_PAYMENT_LINK'),
-  appUrl: (read('VITE_APP_URL') || read('VITE_APP_API_URL') || 'https://app.getdeploi.com').replace(/\/+$/, ''),
+  /** On once the app with self sign-up (/start) is live in production (after the gate). Off: /signup offers the pilot. */
+  selfServeSignup: read('VITE_SELF_SERVE_SIGNUP').toLowerCase() === 'on',
+  /** The Stripe Payment Link for the $149 Growth Audit (https://buy.stripe.com/...). Empty: the page takes the request and we email the link. */
+  growthAuditPaymentLink: /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_-]+$/.test(read('VITE_GROWTH_AUDIT_PAYMENT_LINK')) ? read('VITE_GROWTH_AUDIT_PAYMENT_LINK') : '',
 }

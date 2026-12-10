@@ -46,6 +46,8 @@ Connection keys (QuickBooks, Microsoft/Outlook, Google, HubSpot, Pipedrive, Sale
 | `AI_MODEL_ROUTINE` | — | — | AI model |
 | `AI_PRICES` | — | — | AI model |
 | `AI_PROVIDER` | — | branch only | AI model |
+| `AI_PLATFORM_MONTHLY_USD` | — | — | AI model (lowers the $100 platform cap; cannot raise it) |
+| `ANTHROPIC_API_KEY` | — | — | AI model (anthropic provider) |
 | `ALLOW_DEV_LOGIN` | — | — | Dev sign-in (must be absent in Prod) |
 | `APP_SECRET` | yes | yes | Sessions |
 | `APP_URL` | — | — | Tuning / optional (has a default) |

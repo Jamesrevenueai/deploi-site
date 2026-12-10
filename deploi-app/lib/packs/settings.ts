@@ -7,7 +7,6 @@ import { admin, type Db } from '../db'
 import { assertMerchant, type Actor } from '../engine/actor'
 import { EngineError } from '../engine/errors'
 import { PACKS, type BusinessType, type PackKey } from './registry'
-import { orgIndustry } from '../compliance/industry'
 
 export const BUSINESS_TYPES: { key: BusinessType; label: string; hint: string }[] = [
   { key: 'home_services', label: 'Home services', hint: 'Construction, HVAC, roofing, landscaping, cleaning' },
@@ -60,9 +59,7 @@ export async function orgPacks(db: Db, orgId: string): Promise<OrgPacks> {
   const org = await db.one<{ name: string; timezone: string | null }>('select name, timezone from agencies where id = $1', [orgId])
   const r = await db.one<{ business_type: BusinessType; packs: PackKey[]; trade: Trade | null; settings: Partial<PackConfig>; source: PackSource }>('select business_type, packs, trade, settings, source from pack_settings where org_id = $1', [orgId])
   const config: PackConfig = { ...DEFAULT_CONFIG, senderName: org?.name ?? 'Our team', timezone: org?.timezone || 'UTC', ...(r?.settings ?? {}) }
-  // no patient data, ever: no pack (lead intake, CRM, mailbox, follow-up, reviews) runs for a healthcare organization
-  const healthcare = (await orgIndustry(db, orgId)).cls === 'healthcare'
-  return { orgId, businessType: r?.business_type ?? null, packs: healthcare ? [] : r?.packs ?? [], trade: r?.trade ?? 'general', config, source: r?.source ?? null }
+  return { orgId, businessType: r?.business_type ?? null, packs: r?.packs ?? [], trade: r?.trade ?? 'general', config, source: r?.source ?? null }
 }
 
 /** How specific an inferred business type is: a later, more specific connection may refine an inferred 'office'. */

@@ -11,6 +11,9 @@ import { prepareDb } from '../db/helpers'
 import { admin } from '../../lib/db'
 import { NW, resetMerchant } from '../merchant/helpers'
 import { routeFetch, commandCenterOver } from './ui-helpers'
+import { loadSessions } from './web-session'
+// the web app's session cookie (tests/app/web-session.ts); a Shopify session token is scoped to the shop's embedded agents (tests/shopify/app-gating.test.ts)
+vi.mock('@/lib/auth', async importOriginal => ({ ...(await importOriginal<typeof import('../../lib/auth')>()), ...(await import('./web-session')).authMock }))
 
 // next/navigation: the router's calls are recorded, `nav.path` is the current path (hoisted: no imports)
 const { router, nav } = vi.hoisted(() => ({ router: { refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn() }, nav: { path: '/store' } }))
@@ -22,7 +25,7 @@ const clean = () => admin(db => db.query('delete from app_workspace_prefs where 
 
 describe.skipIf(!ready)('Store | Office switch', () => {
   let rf: ReturnType<typeof routeFetch>
-  beforeAll(async () => { await resetMerchant(NW); await clean() })
+  beforeAll(async () => { await resetMerchant(NW); await clean(); await loadSessions(NW) })
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); router.refresh.mockClear(); router.push.mockClear(); nav.path = '/store' })
   afterAll(clean)
   const mount = (ws: 'store' | 'office') => { rf = routeFetch(NW.domain); vi.stubGlobal('fetch', rf.fetchMock); return render(<WorkspaceSwitch workspace={ws} />) }
@@ -37,14 +40,14 @@ describe.skipIf(!ready)('Store | Office switch', () => {
     expect(office.getAttribute('aria-checked')).toBe('false')
     // roving tab stop: only the checked segment is in the tab order
     expect([store.tabIndex, office.tabIndex]).toEqual([0, -1])
-    expect((await commandCenterOver(rf.token)).workspace).toBe('store')
+    expect((await commandCenterOver(rf.domain)).workspace).toBe('store')
 
     fireEvent.click(office)
     await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1))
     expect(rf.calls).toEqual([{ method: 'POST', path: '/api/app/workspace', body: { workspace: 'office' } }])
     expect(office.getAttribute('aria-checked')).toBe('true')
     // the whole app follows: the default read of the Command center is now the Office side, with Office agents only
-    const cc = await commandCenterOver(rf.token)
+    const cc = await commandCenterOver(rf.domain)
     expect(cc.workspace).toBe('office')
     expect(cc.team.every((a: { workspace: string }) => a.workspace === 'office')).toBe(true)
     expect(cc.needsYou.every((a: { workspace: string }) => a.workspace === 'office')).toBe(true)
@@ -62,7 +65,7 @@ describe.skipIf(!ready)('Store | Office switch', () => {
     expect(store.getAttribute('aria-checked')).toBe('true')
     expect([store.tabIndex, office.tabIndex]).toEqual([0, -1])
     expect(rf.calls.at(-1)).toEqual({ method: 'POST', path: '/api/app/workspace', body: { workspace: 'store' } })
-    expect((await commandCenterOver(rf.token)).workspace).toBe('store')
+    expect((await commandCenterOver(rf.domain)).workspace).toBe('store')
     // End jumps to the last segment; the checked one again does nothing
     fireEvent.keyDown(store, { key: 'End' })
     await waitFor(() => expect(office.getAttribute('aria-checked')).toBe('true'))

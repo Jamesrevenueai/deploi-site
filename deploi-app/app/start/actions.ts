@@ -8,7 +8,7 @@ import { createOwnOrganization } from '@/lib/platform/signup'
 export async function createOrganizationAction(fd: FormData) {
   const s = await requireSession()
   try {
-    await createOwnOrganization(s, { name: fd.get('name'), timezone: fd.get('timezone'), industry: fd.get('industry') })
+    await createOwnOrganization(s, { name: fd.get('name'), timezone: fd.get('timezone'), industry: fd.get('industry'), industryOther: fd.get('industry_other') })
   } catch (e) {
     if (isEngineError(e)) redirect(`/start?error=${encodeURIComponent(e.message.slice(0, 120))}`)
     throw e

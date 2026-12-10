@@ -1,66 +1,65 @@
 # Deploi assessment: product, engineering, connectors, money, competition
 
-## Update 2026-11-29 (second run): founder decisions applied
-
-The founder's decisions, as final:
-1. The Shopify app launches **free** with 3 agents: Inventory Watcher, Supplier Chaser and Store Health Checker.
-2. The **$149 Growth Audit** is approved and delivered by hand. It has a 7-day refund and a 60-day credit, and excludes healthcare, legal and financial businesses.
-3. **Anthropic** is the production model provider, with a HARD **$100/month** cap enforced in code.
-4. There is **one catalog**: Store $79/$199/$499, Growth as an add-on, and Office plans unchanged.
-5. **Regulated industries** run in forced Approval Mode, and no patient data is ever taken in. Healthcare waits until that is built and tested.
-6. The care-table archive is **kept 30 more days**.
-7. **QuickBooks and Outlook are deferred.**
-
-| Decision | What changed | Evidence |
-|---|---|---|
-| 1 | The Shopify listing uses §1B (3 live agents). The pricing page says "Free during launch" and names the 3 launch agents | `docs/SHOPIFY_SUBMISSION.md`; site `src/lib/pricing.ts`; commit `6b98162` |
-| 2 | Catalog `growth.audit`; page getdeploi.com/growth-audit; `POST /api/public/audit-request` + migration 068; delivery kit in `docs/growth-audit/` | commits `6b98162`, `bbe03aa`; `tests/api/audit-request.test.ts` 3/3; site `growth-audit.test.tsx` |
-| 3 | `AI_PROVIDER=anthropic` runs through the official SDK inside the existing gateway. The platform-wide cap `AI_PLATFORM_MONTHLY_USD` defaults to $100 and can never exceed it. It is checked under a platform lock before every call | commit `46f9cf8`; `tests/platform/ai-cap.test.ts` |
-| 4 | `catalog.json` v3 (`store.launch`, `growth.addOn` at $149/month, `growth.audit`). The app plan page and the site read it | `tests/pricing/catalog.test.ts` 4/4 |
-| 5 | Migration 067 `agencies.industry_class`, declared at /start. `lib/compliance/industry.ts` enforces forced Approval Mode in 5 places, and healthcare gets no packs and no mailbox or calendar reads, plus a `health_privacy` check | commits `f777f06`, `2740d05`; `tests/compliance/industry.test.ts` 6/6 |
-| 6 | `drop` refuses before 60 days; the earliest drop date is now **2026-12-29** | `scripts/archive-care-tables.ts` `MIN_AGE_DAYS = 60`; the rehearsal prints "the archive is kept for 60 days" |
-| 7 | No integration is named in the listing or the reviewer instructions; the Shopify app does not offer Outlook | `tests/merchant/app-store.test.ts`; `tests/shopify/embedded-gating.test.ts` |
-
-**C7: the 11 conflicts, and where each now stands**
-
-| Brief § | Fix | Status |
-|---|---|---|
-| §6, §47 healthcare first | Sequence these after the lock exists | **Lock built** (decision 5). Healthcare Growth still waits for its test pass on real data |
-| §8, §38 autonomous mode | Unavailable when the organization is regulated | **Enforced**: `modeFor`, `effectiveMode`, `setMode`, `authorizeAgentAction` (code `regulated`), `agents/run.ts` |
-| §12 ABA example queries | Content topics only, never lead data | **Enforced**: no lead intake for healthcare (`orgPacks` returns none) |
-| §14 "appropriate review" | Mandatory approval | **Enforced** (as §8) |
-| §16 review replies | Approval required, plus the `health_privacy` check | **Built**: `healthPrivacyViolations`. Approval is forced by the lock. Review replies themselves are not built yet |
-| §17 autonomous social publishing | Approval only | **Enforced** by the lock; publishing is not built |
-| §18 sales follow-up | Excluded for healthcare | **Enforced**: no packs for healthcare |
-| §27, §28 CRM and Gmail reading | Excluded for healthcare | **Enforced**: no packs, and `startConnect` refuses read, inbox and calendar |
-| §31 CMS/NPI outreach | Consent rule, no patient targeting | **Policy**: `docs/growth-audit/OUTREACH.md` excludes healthcare from outreach |
-| §42 "primarily" public data | Only public data | **Policy + design**: the Growth v0 plan reads public pages only and blocks patient-portal paths |
-| §48 ClaimYours | Public site and aggregate analytics only | **Policy**: unchanged; nothing in this run touches ClaimYours |
-
-**Still open from A5:**
-- **Production gate.** The encryption key is NOT missing: `CREDENTIALS_ENCRYPTION_KEY` and `CREDENTIALS_KEY_ID` are on Production, and the code reads exactly those names.
-- **Rotations.** The Vercel bypass rotation and the Deploi (dev) client secret rotation have not been confirmed.
-- **Resend.** The records **resolve** now (DNS lookup 2026-11-29); verification in the Resend dashboard has not been confirmed.
-- **Migrations.** The pending production migrations are now **058–068**, an 11-file list based on the repo record. They are not checked against the database, because Supabase rejects the saved token (401).
-- **Preview database.** It is reachable (dev-store harness `status` ok).
-
-**H6 recount (2026-11-29, second run).** Three capabilities moved from "minor development" to "already functional": the
-regulated-tenant lock, pricing-page consistency, and the audit request intake (form + API). The production LLM stays under
-"paid infrastructure": the code is wired and capped, but it needs the founder's API key.
-
-| Bucket | Before | Now |
-|---|---|---|
-| Already functional | 17 | **20** |
-| Requires minor development | 10 | **7** (audit v0 technical checks, PSI/CrUX, Listing Writer + AI Visibility live wiring, business-fact store, `website` platform type, IndexNow, Wikidata/GDELT) |
-| Requires substantial development | 8 | 8 |
-| Requires external approval | 7 | 7 |
-| Requires paid infrastructure | 5 | 5 (the production LLM: code done, key pending) |
-| Requires human-assisted delivery | 5 | 5 (the $149 audit now has its kit) |
-| Not currently feasible | 5 | 5 |
+Date: 2026-11-29. The original read-only assessment (commit `adf48a8`) follows the update below, unchanged.
 
 ---
 
-Date: 2026-11-29. Read-only run. This file is the only change. Nothing was deployed, migrated or configured.
+## Update 2026-11-29, evening: the founder's decisions, applied
+
+This branch (`claude/inspiring-pascal-wjvgom`) now holds **PR #21 plus this work** (merge `1cee104`). **Nothing was merged to main, deployed, migrated on a hosted database, or changed in Vercel.**
+
+### Decisions and where each one lives
+
+| # | Decision | Done in code / docs | Evidence |
+|---|---|---|---|
+| 1 | Shopify app free; submit with 3 agents | Production app installs only `read_products, write_products, read_inventory, read_locations` (`LAUNCH_SCOPES`). Dev app keeps the full list for diagnostics. Listing: Pricing = Free, no protected scopes, 3 agents | `deploi-app/lib/connectors/shopify/config.ts`, `deploi-app/shopify.app.production.toml`, `deploi-app/docs/app-store/LISTING.md`, `docs/SHOPIFY_LISTING.md`; tests `tests/shopify/scopes.test.ts`, `tests/shopify/app-store-requirements.test.ts` |
+| 2 | $149 Growth Audit, hand-delivered; regulated industries excluded | `/growth-audit` page: form, polite exclusion, Stripe Payment Link via `VITE_GROWTH_AUDIT_PAYMENT_LINK` (placeholder until you send it). Delivery kit in `docs/growth-audit/` | `src/pages/GrowthAudit.tsx`, `src/__tests__/growth-audit.test.tsx`; screenshots `proof/2026-11-29/site-growth-audit-*.png` |
+| 3 | Anthropic, cheap and strong model, $100/month hard cap in code | `AI_PROVIDER=anthropic` (official SDK). Routine and complex models come from the environment (no model names in `lib/ai`, by an existing rule). **Platform cap `PLATFORM_AI_HARD_CAP_USD = 100`**: spend this UTC month across every organization, plus the call's worst case, must fit. Checked under a platform-wide advisory lock before the per-org lock, so concurrent calls cannot overspend. `AI_PLATFORM_MONTHLY_USD` can only lower it | commit `31c5c1b`; `deploi-app/lib/ai/{config,providers,gateway}.ts`; `tests/platform/ai-platform-cap.test.ts`: refused at the cap, worst-case refusal, concurrency, clamp |
+| 4 | One catalog: Store $79/$199/$499; Growth as an add-on; Office unchanged | `catalog.json` gains `store.launch` (free during launch, 3 agents) and `growth` (add-on $49 "in development", audit $149). The site reads it. The in-app plan page already shows "Free during launch" (`components/team/PlanScreen.tsx:67,112`) | `deploi-app/lib/pricing/catalog.json`, `src/lib/pricing.ts`, `src/components/PricingSection.tsx`; screenshots `proof/2026-11-29/site-pricing-*.png` |
+| 5 | Forced Approval Mode for healthcare/legal/financial; no patient data | Migration 067 adds `agencies.industry_class`. Enforced at every place an agent system decides to act alone (engine, central authorization, autonomy modes, pack loops, library auto-run). Office cannot be enabled for healthcare. Sign-up asks the industry | `deploi-app/lib/compliance/*`; `tests/compliance/regulated.test.ts` (8); `docs/REGULATED-INDUSTRIES.md` resolves all 11 conflicts |
+| 6 | Keep the archived care tables 30 more days | `drop` now refuses before **2026-12-29** (`KEEP_UNTIL`). **Read-back:** `dropAllowedFrom(archived 2026-10-30)` = `2026-12-29` | `deploi-app/scripts/archive-care-tables.ts`; `deploi-app/docs/PRODUCTION-LAUNCH-2026-10-30.md` |
+| 7 | QuickBooks and Outlook deferred; never in the listing | Removed from both listing drafts and the reviewer steps. A test fails if either name appears | `tests/shopify/app-store-requirements.test.ts` |
+
+### Growth add-on price: recommendation **$49/month**, on top of any plan
+
+- **Cost per Growth customer per month** (`docs/GROWTH-EMPLOYEE-PLAN.md`):
+  - model about $1–2.50 (Haiku 5.5 extraction plus Opus 5.5 drafting, at the prices above);
+  - crawl about $0;
+  - PageSpeed Insights $0 with a free key;
+  - Stripe 2.9% + 30¢ + 0.7% Billing ≈ $2.06 (DOCS-VERIFIED, original §D).
+  - **Direct cost ≈ $3–4.50, so a gross margin of about 91–94%.** Target: ≥ 85% after support.
+- **Why not $99 standalone:** Search Atlas's $99 Starter already does more on its own (original §F). As a $49 add-on to a Deploi plan it is an extra, not a head-on competitor.
+- **The $100 platform cap** limits model spend to roughly 40–100 Growth customers. Raising it is your decision and a one-line code change.
+
+### Production gate (Section 3): status 2026-11-29
+
+| Check | Result | Evidence |
+|---|---|---|
+| E: `CREDENTIALS_ENCRYPTION_KEY` in Production | **PRESENT** (created 2026-11-24 01:39 UTC). Your confirmation that it was freshly generated is pending | Vercel env list (names and dates only), read 2026-11-29 |
+| F: two exposed secrets rotated | **NOT CONFIRMED.** Dev-app secret fingerprint on dev.getdeploi.com = `0b74592c97` (length 38); expected `a56713f218` after step A | dev harness `secret-fingerprint`, 2026-11-29 |
+| G: Resend DNS | **NOT MET.** `resend._domainkey.getdeploi.com` TXT resolves. `send.getdeploi.com` = CNAME `send.forge.rmta.net`. `agents.getdeploi.com` NXDOMAIN. The Preview Resend account lists 0 domains | dns.google, dev harness `resend-domains` |
+| H: Anthropic key | **NOT SET** anywhere. Code ready (`31c5c1b`) | Vercel env list |
+| J: Production Stripe keys | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` present on Production with `BILLING_MODE` deleted. Checklist J says delete them (no Stripe code is used at launch) | Vercel env list |
+| `AUTH_MODE` / `ALLOW_DEV_LOGIN` on Production | **ABSENT** ✓ | Vercel env list |
+| AI cap enforced in code, with a test | **PASS** | `tests/platform/ai-platform-cap.test.ts` |
+| Pending production migrations | **Cannot list yet.** This session's Supabase token is rejected ("Invalid access token", also after you re-saved it). Expected pending, per the repo: 058–067 (ledger at 21 on 2026-10-30; 058–066 per `docs/FINISH_LEDGER.md` §11; plus 067 from this run). Applied only after you confirm | `api.supabase.com` response |
+| Rollback targets | app `dpl_9B3Xf6FmBfnvBqNVhqPBQywDPvYd` (READY, main @ e7d2b6c); site `dpl_3VocEzdHgSm9a1w6Eghmdiiogri3` (READY, 9441dff) | Vercel deployments, read 2026-11-29 |
+
+**Verdict: gate checks do NOT pass yet.** E (confirmation), F, G, H and J are clicks in `docs/FOUNDER_CHECKLIST.md`.
+
+### Capability buckets, recounted
+
+| Bucket | Before | Now | What moved |
+|---|---|---|---|
+| Already functional | 17 | **19** | + regulated-tenant lock, + one price catalog with pricing-page consistency |
+| Requires minor development | 10 | **8** | − those two |
+| Requires substantial development | 8 | 8 | |
+| Requires external approval | 7 | 7 | |
+| Requires paid infrastructure | 5 | 5 | the production model is built and capped, but needs the paid key |
+| Requires human-assisted delivery | 5 | 5 | the $149 audit now has its kit |
+| Not currently feasible | 5 | 5 | |
+
+---
 
 ## How to read this
 
@@ -217,7 +216,7 @@ Everything below is REPO: `docs/FINISH_LEDGER.md` §4, §5, §11 (2026-11-22) an
 **Not created or not done:**
 - The production Shopify app "Deploi" has not been created; the CLI service account was refused.
 - Pending production migrations: 058 to 066.
-- The care-table archive was due to be dropped **on or after 2026-11-29**; extended to **2026-12-29** (update above). REPO: `main:deploi-app/docs/PRODUCTION-LAUNCH-2026-10-30.md` "TODO". This run did not touch it.
+- The care-table archive is due to be dropped **on or after 2026-11-29 (today)**. REPO: `main:deploi-app/docs/PRODUCTION-LAUNCH-2026-10-30.md` "TODO". This run did not touch it.
 
 ## A6. Things the brief or your rules assume that the repo contradicts
 

@@ -180,7 +180,8 @@ export async function resumeAgent(actor: Actor, id: string): Promise<{ agentId: 
     const sw = await admin(db => db.one<{ enabled: boolean }>('select enabled from library_switches where org_id = $1 and agent_key = $2', [orgId, src.key]))
     if (sw && !sw.enabled) await setSwitch(actor, src.key, true)
   } else if (src.kind === 'office' && !src.on) await resumeOfficeAgent(actor, src.officeAgentId!)
-  else if (src.kind === 'store' && src.engineAgentId && !src.on) await resumeEngineAgent(actor, src.engineAgentId)
+  // an engine agent still waiting for its first grant has nothing to resume (only the pause mark is cleared)
+  else if (src.kind === 'store' && src.engineAgentId && !src.on && src.offReason !== 'waiting for your grant') await resumeEngineAgent(actor, src.engineAgentId)
   if (prof?.paused_at) await admin(async db => {
     await db.query('update agent_profiles set paused_at = null, paused_by = null, updated_at = now() where org_id = $1 and agent_ref = $2', [orgId, id])
     await audit(db, { orgId, entityType: 'org', entityId: orgId, event: 'app.agent_resumed', actor: actor.label, detail: { agent: id } })

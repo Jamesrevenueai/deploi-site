@@ -18,6 +18,13 @@ let tokenSource: TokenSource | null = null
 export function setEmbeddedTokenSource(fn: TokenSource | null) { tokenSource = fn }
 export function isEmbedded() { return tokenSource !== null }
 
+/** The Authorization header of an embedded request (empty on the web app), for helpers that call fetch themselves. */
+export async function embeddedAuthHeader(): Promise<Record<string, string>> {
+  return tokenSource ? { authorization: `Bearer ${await tokenSource()}` } : {}
+}
+/** fetch credentials: the session cookie on the web app; none (or the preview bypass) inside Shopify. */
+export const requestCredentials = (): RequestCredentials => (tokenSource ? embeddedCredentials : 'same-origin')
+
 export type StoreInit = Omit<RequestInit, 'body'> & { body?: unknown }
 
 export async function storeFetch<T = Record<string, unknown>>(path: string, init: StoreInit = {}): Promise<T> {

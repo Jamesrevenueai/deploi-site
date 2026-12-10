@@ -96,9 +96,9 @@ step "9. the app works on the archived copy: merchant, platform and early access
 MERCHANT_TEST_DATABASE_URL="$URL" npx vitest run tests/merchant/platform.test.ts tests/merchant/agents.test.ts 2>&1 | grep -E 'Test Files|Tests  '
 WEB_TEST_DATABASE_URL="$URL" npx vitest run tests/api/lead.test.ts 2>&1 | grep -E 'Test Files|Tests  '
 
-step "10. drop is refused inside 60 days"
+step "10. drop is refused inside 30 days"
 OUT=$($CLI drop --db "$URL" --confirm-drop 2>&1 || true)
-grep -q 'archive is kept for 60 days' <<<"$OUT" && echo "refused: $OUT" || { echo "NOT REFUSED: $OUT"; exit 1; }
+grep -q 'archive is kept for 30 days' <<<"$OUT" && echo "refused: $OUT" || { echo "NOT REFUSED: $OUT"; exit 1; }
 OUT=$($CLI drop --db "$URL" 2>&1 || true); grep -q 'confirm-drop' <<<"$OUT" && echo "refused without --confirm-drop"
 
 step "11. restore (rollback): tables return to public, grants return, counts and grants match the original"

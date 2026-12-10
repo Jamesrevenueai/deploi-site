@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSeo } from '../hooks/useSeo'
 import { css } from '../lib/css'
-import { STORE_OVERAGE, TRIAL_DAYS } from '../lib/pricing'
+import { STORE_OVERAGE } from '../lib/pricing'
 import { TRIAL_HREF } from '../components/Nav'
 import { PricingSection } from '../components/PricingSection'
 
@@ -79,9 +79,9 @@ export default function Home() {
               <a className="hbtn" href="#how" style={css('min-height: 56px; display: inline-flex; align-items: center; padding: 0 26px; border-radius: 16px; background: #FFFFFF; border: 1px solid #C7D2FE; color: #3730A3; text-decoration: none; font-size: 17px; font-weight: 700;')}>Watch it work</a>
             </div>
             <div style={css('display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; font-weight: 600; color: #3730A3;')}>
-              <span style={css(TICK_ROW)}><Tick />{`${TRIAL_DAYS}-day free trial`}</span>
-              <span style={css(TICK_ROW)}><Tick />Billed through Shopify</span>
-              <span style={css(TICK_ROW)}><Tick />Cancel anytime</span>
+              <span style={css(TICK_ROW)}><Tick />Free during launch</span>
+              <span style={css(TICK_ROW)}><Tick />Starts at drafts only</span>
+              <span style={css(TICK_ROW)}><Tick />Nothing changes without your grant</span>
             </div>
           </div>
 
@@ -94,9 +94,9 @@ export default function Home() {
                 <div style={css('border-radius: 16px; background: #F5F7FF; border: 1px solid #E0E7FF; padding: 16px; display: flex; flex-direction: column; gap: 4px;')}><span style={css('font-size: 12px; font-weight: 600; color: #4F46E5;')}>Fixed before you noticed</span><span style={css('font-size: 34px; font-weight: 800; letter-spacing: -0.03em;')}>31</span></div>
               </div>
               <div style={css('display: flex; flex-direction: column; gap: 8px;')}>
-                <div style={css(ROW)}><span style={css(AV)}>OT</span><div style={css('flex: 1; display: flex; flex-direction: column;')}><span style={css('font-size: 13px; font-weight: 700;')}>Order Tracker</span><span style={css('font-size: 12px; color: #3730A3;')}>Messaged carrier about 4 stuck parcels</span></div><span style={css(DONE)}>Done</span></div>
-                <div style={css(ROW)}><span style={css(AV)}>CC</span><div style={css('flex: 1; display: flex; flex-direction: column;')}><span style={css('font-size: 13px; font-weight: 700;')}>Customer Care</span><span style={css('font-size: 12px; color: #3730A3;')}>Answered 22 tickets in your tone</span></div><span style={css(DONE)}>Done</span></div>
-                <div style={css('display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: #F5F7FF;')}><span style={css("width: 34px; height: 34px; border-radius: 10px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: #4F46E5;")}>IW</span><div style={css('flex: 1; display: flex; flex-direction: column;')}><span style={css('font-size: 13px; font-weight: 700;')}>Inventory Watcher</span><span style={css('font-size: 12px; color: #3730A3;')}>Reorder 40 × Linen Throw?</span></div><span style={css('font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: #4F46E5; color: #FFFFFF;')}>Approve</span></div>
+                <div style={css(ROW)}><span style={css(AV)}>SH</span><div style={css('flex: 1; display: flex; flex-direction: column;')}><span style={css('font-size: 13px; font-weight: 700;')}>Store Health Checker</span><span style={css('font-size: 12px; color: #3730A3;')}>Weekly report: 5 problems found, 1 needs you</span></div><span style={css(DONE)}>Done</span></div>
+                <div style={css(ROW)}><span style={css(AV)}>SC</span><div style={css('flex: 1; display: flex; flex-direction: column;')}><span style={css('font-size: 13px; font-weight: 700;')}>Supplier Chaser</span><span style={css('font-size: 12px; color: #3730A3;')}>Drafted a restock request for 3 products</span></div><span style={css(DONE)}>Done</span></div>
+                <div style={css('display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: #F5F7FF;')}><span style={css("width: 34px; height: 34px; border-radius: 10px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; color: #4F46E5;")}>IW</span><div style={css('flex: 1; display: flex; flex-direction: column;')}><span style={css('font-size: 13px; font-weight: 700;')}>Inventory Watcher</span><span style={css('font-size: 12px; color: #3730A3;')}>Stop selling Linen Throw at 0 stock?</span></div><span style={css('font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: #4F46E5; color: #FFFFFF;')}>Approve</span></div>
               </div>
               <span data-testid="hero-example-label" style={css('font-size: 11px; color: #4F46E5;')}>{HERO_EXAMPLE_LABEL}</span>
             </div>
@@ -212,6 +212,17 @@ export default function Home() {
             <div style={css(BUBBLE)}>Commission invoice for 14 Elm St is ready. Send it to the landlord?</div>
             <div style={css('align-self: flex-end; padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: #4F46E5; color: #FFFFFF; font-size: 14px; font-weight: 700;')}>Send it</div>
           </div>
+        </div>
+      </section>
+
+      <section id="aeo" style={css('background: #1E1B4B; color: #FFFFFF;')}>
+        <div style={css('max-width: 1240px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;')}>
+          <div style={css('flex: 1 1 520px; display: flex; flex-direction: column; gap: 10px;')}>
+            <span style={css("font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: #A5B4FC;")}>Free AEO check</span>
+            <h2 style={css('margin: 0; font-size: clamp(28px, 3.4vw, 42px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em;')}>Can ChatGPT and Google&apos;s AI read your website?</h2>
+            <p style={css('margin: 0; font-size: 17px; line-height: 1.6; color: #C7D2FE;')}>Customers now ask AI assistants who to call. Enter your website and see in about 20 seconds whether those assistants can read it, understand your business and quote you, with the exact fixes.</p>
+          </div>
+          <Link className="hbtn" to="/aeo" style={css('min-height: 56px; display: inline-flex; align-items: center; padding: 0 28px; border-radius: 16px; background: #FFFFFF; color: #312E81; text-decoration: none; font-size: 17px; font-weight: 800;')}>Check my site free</Link>
         </div>
       </section>
 

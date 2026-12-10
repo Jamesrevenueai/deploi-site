@@ -8,6 +8,7 @@
  * Every action is written to library_actions with its evidence, the permission that allowed it, and
  * the proof of what happened; usage is recorded per action for billing.
  */
+import { isRegulated, REGULATED_REASON } from '../compliance/regulated'
 import { instructionsFor } from '../app/profiles'
 import { recordAction as meterAction } from '../metering'
 import { randomUUID } from 'node:crypto'
@@ -104,7 +105,9 @@ export async function runLibraryAgent(opts: { orgId: string; agentKey: string; t
   }
 
   const grants = await admin(db => db.query<{ action_type: string; max_per_day: number }>('select action_type, max_per_day from library_auto_run_grants where org_id = $1 and agent_key = $2 and revoked_at is null', [opts.orgId, logKey]))
-  const grantFor = (t: string) => grants.find(g => g.action_type === t) ?? null
+  const regulated = await admin(db => isRegulated(db, opts.orgId))
+  // regulated industries: forced Approval Mode, so no auto-run grant applies
+  const grantFor = (t: string) => (regulated ? null : grants.find(g => g.action_type === t) ?? null)
   const dayStart = new Date(now.getTime() - 864e5).toISOString()
 
   for (const d of drafts) {
@@ -157,7 +160,7 @@ export async function runLibraryAgent(opts: { orgId: string; agentKey: string; t
         if (r.ok) counts.done++; else counts.failed++
         return
       }
-      const basis = APPROVAL_ONLY.has(d.actionType) ? `${permission}: "${at.label}" moves money or publishes, so it always waits for your approval` : permission === 'act' ? `act: no auto-run grant for "${at.label}", so it waits for you` : 'draft: every change waits for your approval'
+      const basis = regulated && permission === 'act' ? `act: ${REGULATED_REASON}` : APPROVAL_ONLY.has(d.actionType) ? `${permission}: "${at.label}" moves money or publishes, so it always waits for your approval` : permission === 'act' ? `act: no auto-run grant for "${at.label}", so it waits for you` : 'draft: every change waits for your approval'
       const id = await insert(db, { orgId: opts.orgId, agentKey: logKey, runId, d, payload, mode: 'draft', status: 'draft', basis, proof: null })
       await recordUsage(db, { orgId: opts.orgId, agentKey: logKey, actionType: d.actionType, actionId: id })
       counts.drafted++

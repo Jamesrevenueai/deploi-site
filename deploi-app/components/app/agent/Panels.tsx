@@ -51,7 +51,7 @@ export function ScopesCard({ scopes }: { scopes: AgentScope[] }) {
 }
 
 /** "Work log — every action, with proof": When / What it did / Result / Proof. Scrolls sideways in its own box on a phone. */
-export function WorkTable({ rows }: { rows: WorkRow[] }) {
+export function WorkTable({ rows, proofLog = '/store/completed' }: { rows: WorkRow[]; proofLog?: string }) {
   return (
     <section aria-labelledby="log-h" style={css('border: 1px solid #E0E7FF; border-radius: 18px; overflow: hidden;')}>
       <div style={css('padding: 16px 20px; border-bottom: 1px solid #E0E7FF;')}><h2 id="log-h" style={css(H2)}>Work log — every action, with proof</h2></div>
@@ -72,7 +72,7 @@ export function WorkTable({ rows }: { rows: WorkRow[] }) {
               ))}
             </tbody>
           </table>
-          {rows.length > 10 && <p style={css('margin: 0; padding: 14px 20px; border-top: 1px solid #EEF2FF; font-size: 13px;')}><Link href="/store/completed" style={css('font-weight: 700; text-decoration: none; color: #4F46E5;')}>All {rows.length} entries in the proof log →</Link></p>}
+          {rows.length > 10 && <p style={css('margin: 0; padding: 14px 20px; border-top: 1px solid #EEF2FF; font-size: 13px;')}><Link href={proofLog} style={css('font-weight: 700; text-decoration: none; color: #4F46E5;')}>All {rows.length} entries in the proof log →</Link></p>}
         </div>
       )}
     </section>

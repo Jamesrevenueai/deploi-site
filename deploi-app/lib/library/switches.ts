@@ -5,6 +5,7 @@
  * Supplier Chaser, Store Health Checker) creates and grants its correction-engine agent at drafts only,
  * so its runs use the verified engine; switching it off pauses that agent.
  */
+import { isRegulated, REGULATED_REASON } from '../compliance/regulated'
 import { admin, type Db } from '../db'
 import { audit } from '../engine/audit'
 import { assertMerchant, withActor, type Actor } from '../engine/actor'
@@ -203,6 +204,7 @@ export async function grantAutoRun(actor: Actor, agentKey: string, actionType: s
   if (APPROVAL_ONLY.has(actionType)) throw new LibraryError('forbidden', `"${at.label}" moves money or publishes, so it is approval-only at every permission level`)
   if (!at.writes) throw new LibraryError('invalid_input', `"${at.label}" only reports; it needs no grant`)
   await assertCan(actor, orgId, 'agent.grant') // auto-run is the autonomous tier: owners and admins only (F-08)
+  if (await admin(db => isRegulated(db, orgId))) throw new LibraryError('forbidden', `${REGULATED_REASON}; auto-run cannot be granted`)
   const cap = Math.min(500, Math.max(1, Math.floor(maxPerDay)))
   return admin(async db => {
     await assertUnlocked(db, orgId, agentKey)

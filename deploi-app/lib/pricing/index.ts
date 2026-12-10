@@ -22,7 +22,7 @@ export type OfficePlan = { key: OfficePlanKey; name: string; monthlyCents: numbe
 export const CATALOG = catalog as unknown as {
   version: number; currency: string
   action: { definition: string; free: string }
-  store: { billedVia: 'shopify'; trialDays: number; yearlyMonthsFree: number; overage: { unitActions: number; priceCents: number }; plans: StorePlan[]; launch?: { free: boolean; label: string; note: string } }
+  store: { billedVia: 'shopify'; trialDays: number; yearlyMonthsFree: number; overage: { unitActions: number; priceCents: number }; plans: StorePlan[] }
   office: {
     billedVia: 'stripe'; trialDays: number; yearlyMonthsFree: number
     overage: { unitActions: number; actionPriceCents: number; unitTexts: number; textPriceCents: number }
@@ -30,10 +30,6 @@ export const CATALOG = catalog as unknown as {
     bundleDiscountPercent: number
     agentCatalog: { key: string; name: string; minPlan: OfficePlanKey; job: string }[]
     plans: OfficePlan[]
-  }
-  growth: {
-    addOn: { key: string; name: string; monthlyCents: number; worksWith: Suite[]; status: string; delivery: string; includes: string[]; promise: string }
-    audit: { key: string; name: string; priceCents: number; deliveryDays: number; creditDays: number; delivery: string; refund: string; credit: string; excludedIndustries: string[]; excludedNote: string }
   }
 }
 

@@ -44,7 +44,7 @@ export function TasksCard({ agentName, tasks, ops }: { agentName: string; tasks:
       {reply && <p role="status" className="mb-0 mt-3 rounded-[12px] bg-[#F3F5FF] px-4 py-3 text-[14px] text-[#2A2A3A]" data-testid="task-reply">{reply}</p>}
       {error && <p role="alert" className="mb-0 mt-2 text-[13px] font-semibold text-[#B42318]">{error}</p>}
       <h3 className="mb-2 mt-4 text-[14px] font-semibold text-[#14141F]">Tasks you gave {agentName}</h3>
-      {tasks.length === 0 ? <EmptyState title="No tasks yet">Tasks you give show up here and in the team room.</EmptyState> : (
+      {tasks.length === 0 ? <EmptyState title="No tasks yet">Tasks you give show up here.</EmptyState> : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="task-list">
           {tasks.map(t => (
             <li key={t.ref} className="flex flex-col gap-2 rounded-[12px] bg-[#FAFAFC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-testid="task-row">

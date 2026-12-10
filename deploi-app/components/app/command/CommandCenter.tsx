@@ -19,8 +19,9 @@ import { TeamChat, type ChatTarget } from './TeamChat'
 import { StopNotice } from './StopAll'
 import { agoText, greeting } from './time'
 
-const LIBRARY = '/store/team'
-const NEW_AGENT = '/store/agents/new'
+/** Where the Command center links to. The web app's pages by default; the embedded Shopify app passes its own. */
+export type CommandLinks = { library: string; newAgent: string; agent: (id: string) => string; proofLog: string }
+export const WEB_LINKS: CommandLinks = { library: '/store/team', newAgent: '/store/agents/new', agent: id => `/agents/${encodeURIComponent(id)}`, proofLog: '/store/completed' }
 const has = (q: string, ...xs: (string | null | undefined)[]) => xs.some(x => (x ?? '').toLowerCase().includes(q))
 const n = (v: number) => v.toLocaleString('en-US')
 const pillOf = (a: TeamAgent): PillKind => (a.status === 'waiting' ? 'Needs you' : a.status === 'working' ? 'Working' : 'Idle')
@@ -37,16 +38,22 @@ export function heroLine(d: { doneToday: number; ownToday: number; needYou: numb
   return `${tasks}${own}${ok}`.replace(/\s+/g, ' ').trim()
 }
 
-export function CommandCenter({ data, stats, workspaceName, now: nowIso, timeZone, stopped = null, canAct = true }: {
+export function CommandCenter({ data, stats, workspaceName, now: nowIso, timeZone, stopped = null, canAct = true, links = WEB_LINKS, onRefresh, teamChat = true }: {
   data: Data; stats: CommandStats; workspaceName: string; now: string; timeZone: string; stopped?: string | null; canAct?: boolean; learned?: unknown
+  links?: CommandLinks
+  /** reload the data after a change (default: re-render the server page) */
+  onRefresh?: () => void
+  /** "Edit" on an item without an agent opens the whole team's chat; off where that chat is not offered (inside Shopify) */
+  teamChat?: boolean
 }) {
   const router = useRouter()
+  const LIBRARY = links.library
   const now = useMemo(() => new Date(nowIso), [nowIso])
   const [query, setQuery] = useState('')
   const [chat, setChat] = useState<ChatTarget | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const refresh = useCallback(() => router.refresh(), [router])
+  const refresh = useCallback(() => (onRefresh ? onRefresh() : router.refresh()), [router, onRefresh])
   const q = query.trim().toLowerCase()
   const store = data.workspace === 'store'
 
@@ -56,16 +63,18 @@ export function CommandCenter({ data, stats, workspaceName, now: nowIso, timeZon
   const running = data.team.filter(a => a.status !== 'off').length
   const hours = Math.round((data.hero.timeSavedWeekMinutes / 60) * 10) / 10
   const ownWeek = stats.ownSeries.reduce((a, b) => a + b, 0)
+  // the oldest request: a waiting case, else the oldest item of the approvals queue itself
+  const oldest = stats.oldestWaitingAt ?? (data.needsYou.length ? data.needsYou.map(i => i.createdAt).sort()[0] : null)
   const vs = stats.doneSameDayLastWeek ? Math.round(((stats.doneToday - stats.doneSameDayLastWeek) / stats.doneSameDayLastWeek) * 100) : null
   const kpis = [
     { label: 'Agents running', value: `${n(running)} of ${n(data.team.length)}`, sub: data.team.length ? (data.team.some(a => a.status === 'waiting') ? `${data.team.filter(a => a.status === 'waiting').length} waiting on you` : 'All healthy') : 'None set up yet', series: Array(7).fill(running) },
     { label: 'Tasks done today', value: n(stats.doneToday), sub: vs === null ? `None last ${weekday(now, timeZone)}` : `${vs >= 0 ? '+' : ''}${vs}% vs. last ${weekday(now, timeZone)}`, series: stats.doneSeries },
-    { label: 'Waiting on you', value: n(data.needsYou.length), sub: stats.oldestWaitingAt ? `Oldest: ${agoText(stats.oldestWaitingAt, now)}` : 'Nothing waiting', series: stats.askedSeries },
+    { label: 'Waiting on you', value: n(data.needsYou.length), sub: oldest ? `Oldest: ${agoText(oldest, now)}` : 'Nothing waiting', series: stats.askedSeries },
     { label: 'Fixed before you noticed', value: n(ownWeek), sub: 'This week', series: stats.ownSeries },
   ]
-  const approve = async (i: NeedsYouItem) => {
+  const approve = async (i: NeedsYouItem, decision: 'approve' | 'decline' = 'approve') => {
     setBusy(i.id); setError(null)
-    try { await decide(i.id, 'approve'); refresh() } catch (e) { setError(e instanceof StoreApiError ? e.message : 'That did not go through. Try again.') } finally { setBusy(null) }
+    try { await decide(i.id, decision); refresh() } catch (e) { setError(e instanceof StoreApiError ? e.message : 'That did not go through. Try again.') } finally { setBusy(null) }
   }
 
   return (
@@ -80,7 +89,7 @@ export function CommandCenter({ data, stats, workspaceName, now: nowIso, timeZon
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input type="search" placeholder="Search agents, orders, tasks" value={query} onChange={e => setQuery(e.target.value)} style={css('border: 0; outline-offset: 4px; font: inherit; font-size: 14px; color: #1E1B4B; width: 100%; background: transparent;')} />
         </label>
-        <Link className="dp-btn" href={NEW_AGENT} style={css(BTN_PRIMARY)}>
+        <Link className="dp-btn" href={links.newAgent} style={css(BTN_PRIMARY)}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>New agent</Link>
       </header>
 
@@ -132,7 +141,7 @@ export function CommandCenter({ data, stats, workspaceName, now: nowIso, timeZon
                 <li key={a.id} style={css('display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-bottom: 1px solid #EEF2FF;')}>
                   <BotMark />
                   <div style={css('flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;')}>
-                    <Link href={`/agents/${encodeURIComponent(a.id)}`} style={css('font-size: 15px; font-weight: 700; color: #1E1B4B; text-decoration: none;')}>{a.name}</Link>
+                    <Link href={links.agent(a.id)} style={css('font-size: 15px; font-weight: 700; color: #1E1B4B; text-decoration: none;')}>{a.name}</Link>
                     <span style={css('font-size: 13px; color: #3730A3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;')}>{a.doingNow}</span>
                   </div>
                   <span style={css(PILL[pillOf(a)])}>{pillOf(a)}</span>
@@ -161,7 +170,7 @@ export function CommandCenter({ data, stats, workspaceName, now: nowIso, timeZon
               ))}
             </ol>
           ) : <p data-testid="done-empty" style={css('margin: 0; font-size: 14px; color: #3730A3;')}>{q && data.doneWithProof.length ? `Nothing finished matches “${query.trim()}”.` : 'No finished work yet. Proof shows up here as your agents work.'}</p>}
-          <Link href="/store/completed" style={css('font-size: 13px; font-weight: 700; text-decoration: none; color: #4F46E5;')}>Full proof log →</Link>
+          <Link href={links.proofLog} style={css('font-size: 13px; font-weight: 700; text-decoration: none; color: #4F46E5;')}>Full proof log →</Link>
         </section>
       </div>
 
@@ -175,9 +184,13 @@ export function CommandCenter({ data, stats, workspaceName, now: nowIso, timeZon
               <span style={css('font-size: 15px; font-weight: 700; color: #1E1B4B;')}>{p.title}</span>
               <span style={css('font-size: 13px; color: #3730A3;')}>{p.agent.name} · {p.spotted}</span>
             </div>
-            <button className="dp-btn" type="button" disabled={!canAct} onClick={() => setChat({ agentId: p.agent.id, name: p.agent.name })} style={css('min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C7D2FE; background: #FFFFFF; color: #3730A3; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;')}>Edit</button>
+            {(teamChat || p.agent.id) && <button className="dp-btn" type="button" disabled={!canAct} onClick={() => setChat({ agentId: p.agent.id, name: p.agent.name })} style={css('min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C7D2FE; background: #FFFFFF; color: #3730A3; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;')}>Edit</button>}
             {p.decisions.includes('approve') && (
               <button className="dp-btn" type="button" disabled={!canAct || busy === p.id} aria-label={`Approve: ${p.title}`} onClick={() => void approve(p)} style={css('min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #4F46E5; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;')}>{busy === p.id ? 'Approving…' : 'Approve'}</button>
+            )}
+            {/* an item that can only be declined (a drafts-only agent's change) gets its own label, e.g. "Dismiss" */}
+            {!p.decisions.includes('approve') && p.decisions.includes('decline') && (
+              <button className="dp-btn" type="button" disabled={!canAct || busy === p.id} aria-label={`${p.primaryAction}: ${p.title}`} onClick={() => void approve(p, 'decline')} style={css('min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #C7D2FE; background: #FFFFFF; color: #3730A3; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;')}>{busy === p.id ? 'Working…' : p.primaryAction}</button>
             )}
           </div>
         )) : <p data-testid="needs-empty" style={css('margin: 0; font-size: 14px; color: #3730A3;')}>{q && data.needsYou.length ? `Nothing waiting matches “${query.trim()}”.` : 'Nothing needs you right now. When an agent needs a yes, it shows up here with what it spotted and what it prepared.'}</p>}

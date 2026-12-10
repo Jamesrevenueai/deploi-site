@@ -26,13 +26,13 @@ export default async function ShopifyLayout({ children }: { children: React.Reac
         <s-app-nav>
           {/* App Bridge's app nav (replaces the older ui-nav-menu): the home route first (rel="home"), then only the
               features ready for Shopify (lib/shopify/embedded.ts). Clicks dispatch shopify:navigate (ShopifyFrame). */}
-          <s-link href={EMBEDDED_HOME} rel="home">Overview</s-link>
+          <s-link href={EMBEDDED_HOME} rel="home">Command center</s-link>
           {embeddedNav().map(n => (
             <s-link key={n.href} href={n.href}>{n.label}</s-link>
           ))}
         </s-app-nav>
       )}
-      <main className="mx-auto w-full max-w-[1120px] px-4 pb-16 pt-6 md:px-8 md:pt-8">
+      <main className="mx-auto w-full max-w-[1190px] px-4 pb-16 pt-6 md:px-10 md:pt-7">
         <ShopifyFrame configured={Boolean(apiKey)}>{children}</ShopifyFrame>
       </main>
     </>

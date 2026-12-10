@@ -20,6 +20,7 @@ import { ESTIMATE_MINUTES } from '../agents/weekly'
 import { PACK_AGENTS } from '../packs/registry'
 import { teamState, liveTeam, refOfCase, refOfLoop, workspaceOfRef, type AgentSource, type TeamState } from './team'
 import { listInstructionsIn } from './control'
+import { appScope, embeddedHref, type AppScope } from './scope'
 import type { AgentDashboard, AgentScope, AgentStat, AgentTask, Allowance, CommandCenter, DoneItem, Hero, NeedsYouDecision, NeedsYouItem, Proof, TeamAgent, WorkRow, Workspace } from './contract'
 
 export const isWorkspace = (v: unknown): v is Workspace => v === 'store' || v === 'office'
@@ -29,6 +30,22 @@ export function merchantOrg(actor: Actor): string {
   if (actor.kind === 'staff') throw new EngineError('forbidden', 'Deploi staff view an organization from the staff console')
   return actor.orgId
 }
+
+/**
+ * The team state as this actor may see it, and the scope of a Shopify session (lib/app/scope.ts): only that shop's
+ * embedded agents are listed (the reference index keeps every agent, so records still resolve to their real owner).
+ */
+async function scopedState(db: Db, actor: Actor, orgId: string): Promise<{ st: TeamState; scope: AppScope | null }> {
+  const st = await teamState(db, orgId)
+  const scope = await appScope(db, actor, orgId, st.sources)
+  return { st: scope ? { ...st, sources: st.sources.filter(s => scope.allowed.has(s.id)).map(ownNamed) } : st, scope }
+}
+/** Inside Shopify the library agents are hidden, so an engine agent keeps its own name (no "(custom)"). */
+const ownNamed = (s: AgentSource): AgentSource => (s.ownName ? { ...s, name: s.ownName } : s)
+const inScope = (scope: AppScope | null, agentId: string | null) => !scope || (agentId !== null && scope.allowed.has(agentId))
+const proofIn = (scope: AppScope | null, p: Proof): Proof => (scope ? { ...p, href: embeddedHref(p.href) } : p)
+/** A Shopify session sees the Store side only. */
+const sideOf = (scope: AppScope | null, workspace: Workspace): Workspace => (scope ? 'store' : workspace)
 
 export function ago(iso: string, now = new Date()): string {
   const s = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 1000))
@@ -117,7 +134,10 @@ export async function needsYou(actor: Actor, workspace: Workspace, opts: { now?:
   const orgId = merchantOrg(actor)
   const now = opts.now ?? new Date()
   const { items } = await listPendingApprovals(actor, { now })
-  return admin(async db => (await needsYouIn(db, orgId, await teamState(db, orgId), items, now)).filter(i => i.workspace === workspace))
+  return admin(async db => {
+    const { st, scope } = await scopedState(db, actor, orgId)
+    return (await needsYouIn(db, orgId, st, items, now)).filter(i => i.workspace === sideOf(scope, workspace) && inScope(scope, i.agent.id))
+  })
 }
 
 const AMOUNT_KEYS = ['amount', 'refundAmount', 'total', 'value']
@@ -165,7 +185,8 @@ function proofFor(c: ResolvedCase): Proof {
   return { label: 'Before / after', href }
 }
 
-async function doneIn(db: Db, orgId: string, st: TeamState, workspace: Workspace, limit: number, now: Date, since?: Date): Promise<DoneItem[]> {
+async function doneIn(db: Db, orgId: string, st: TeamState, workspace: Workspace, limit: number, now: Date, since?: Date, scope: AppScope | null = null): Promise<DoneItem[]> {
+  if (scope) return (await doneIn(db, orgId, st, 'store', 1000, now, since)).filter(d => inScope(scope, d.agent.id)).slice(0, limit).map(d => ({ ...d, proof: proofIn(scope, d.proof) }))
   const cases = await db.query<ResolvedCase>(
     `select c.id, c.ref, c.kind, c.suite, c.title, c.source_app, c.agent_kind, c.agent_ref, c.dedupe_key, c.records, c.outcome, c.closed_at,
        exists (select 1 from case_events e where e.case_id = c.id and e.to_status = 'awaiting_approval') as asked,
@@ -198,7 +219,7 @@ async function doneIn(db: Db, orgId: string, st: TeamState, workspace: Workspace
 export async function doneWithProof(actor: Actor, workspace: Workspace, limit = 20, opts: { now?: Date } = {}): Promise<DoneItem[]> {
   const orgId = merchantOrg(actor)
   const n = Math.min(100, Math.max(1, Math.floor(limit) || 20))
-  return admin(async db => doneIn(db, orgId, await teamState(db, orgId), workspace, n, opts.now ?? new Date()))
+  return admin(async db => { const { st, scope } = await scopedState(db, actor, orgId); return doneIn(db, orgId, st, sideOf(scope, workspace), n, opts.now ?? new Date(), undefined, scope) })
 }
 
 // ---------------------------------------------------------------- team, hero, allowance
@@ -220,20 +241,25 @@ export async function team(actor: Actor, workspace: Workspace, opts: { now?: Dat
   const now = opts.now ?? new Date()
   const { items } = await listPendingApprovals(actor, { now })
   return admin(async db => {
-    const st = await teamState(db, orgId)
-    return teamIn(db, orgId, st, workspace, await needsYouIn(db, orgId, st, items, now), now)
+    const { st, scope } = await scopedState(db, actor, orgId)
+    return teamIn(db, orgId, st, sideOf(scope, workspace), (await needsYouIn(db, orgId, st, items, now)).filter(i => inScope(scope, i.agent.id)), now)
   })
 }
 
 const STORE_EVENT_SOURCES = ['shopify', 'sweep', 'manual']
 const OFFICE_EVENT_SOURCES = ['outlook', 'calendar', 'crm', 'quickbooks', 'buildium', 'mailbox', 'sweep', 'crew', 'manual']
 
-async function heroIn(db: Db, orgId: string, st: TeamState, workspace: Workspace, members: TeamAgent[], needs: NeedsYouItem[], now: Date): Promise<Hero> {
+async function heroIn(db: Db, orgId: string, st: TeamState, workspace: Workspace, members: TeamAgent[], needs: NeedsYouItem[], now: Date, scope: AppScope | null = null): Promise<Hero> {
   const day = new Date(now.getTime() - 24 * 3600e3), week = new Date(now.getTime() - 7 * 864e5)
-  const recent = await doneIn(db, orgId, st, workspace, 1000, now, day)
+  const recent = await doneIn(db, orgId, st, workspace, 1000, now, day, scope)
   let lastCheckAt: string | null = null
+  const engineIds = st.sources.map(s => s.engineAgentId).filter(Boolean) as string[]
   if (members.length) {
-    const r = workspace === 'store'
+    const r = scope
+      ? await db.one<{ at: string | null }>(`select greatest(
+          (select max(last_run_at) from agents where org_id = $1 and id = any($2::uuid[])),
+          (select max(started_at) from scans where org_id = $1 and connection_id = $3)) as at`, [orgId, engineIds, scope.connectionId])
+      : workspace === 'store'
       ? await db.one<{ at: string | null }>(`select greatest(
           (select max(last_run_at) from library_switches where org_id = $1),
           (select max(received_at) from agent_events where org_id = $1 and source = any($2::text[])),
@@ -245,9 +271,11 @@ async function heroIn(db: Db, orgId: string, st: TeamState, workspace: Workspace
   }
   // time saved: the morning report's estimate over the last 7 days, for this side's agents only
   const storeKeys = PACK_AGENTS.filter(a => a.pack === 'commerce').map(a => a.key)
-  const updates = await db.one<{ n: number }>(`select count(distinct dedupe_key)::int as n from owner_updates where org_id = $1 and severity = 'info' and status <> 'skipped' and created_at >= $2
+  // inside Shopify only this shop's engine agents count: their resolved work (owner updates are library / pack agents')
+  const updates = scope ? { n: 0 } : await db.one<{ n: number }>(`select count(distinct dedupe_key)::int as n from owner_updates where org_id = $1 and severity = 'info' and status <> 'skipped' and created_at >= $2
       and (agent_key = any($3::text[])) = $4`, [orgId, week.toISOString(), storeKeys, workspace === 'store'])
-  const resolved = await db.one<{ n: number }>(`select count(*)::int as n from cases where org_id = $1 and status = 'resolved' and closed_at >= $2 and suite = $3`, [orgId, week.toISOString(), workspace === 'store' ? 'commerce' : 'office'])
+  const resolved = scope ? { n: (await doneIn(db, orgId, st, 'store', 1000, now, week, scope)).length }
+    : await db.one<{ n: number }>(`select count(*)::int as n from cases where org_id = $1 and status = 'resolved' and closed_at >= $2 and suite = $3`, [orgId, week.toISOString(), workspace === 'store' ? 'commerce' : 'office'])
   const crew = workspace === 'office' ? await db.one<{ n: number }>(`select count(*)::int as n from crew_jobs where org_id = $1 and status = 'done' and done_at >= $2`, [orgId, week.toISOString()]) : { n: 0 }
   const est = members.length ? estimate({ updates: updates?.n ?? 0, resolved: resolved?.n ?? 0, crewDone: crew?.n ?? 0 }) : { minutes: 0, minutesFormula: 'no agents yet' }
   return {
@@ -279,13 +307,14 @@ export async function commandCenter(actor: Actor, workspace: Workspace, opts: { 
   const now = opts.now ?? new Date()
   const { items } = await listPendingApprovals(actor, { now })
   return admin(async db => {
-    const st = await teamState(db, orgId)
+    const { st, scope } = await scopedState(db, actor, orgId)
+    const side = sideOf(scope, workspace)
     const all = await needsYouIn(db, orgId, st, items, now)
-    const needs = all.filter(i => i.workspace === workspace)
-    const members = await teamIn(db, orgId, st, workspace, needs, now)
+    const needs = all.filter(i => i.workspace === side && inScope(scope, i.agent.id))
+    const members = await teamIn(db, orgId, st, side, needs, now)
     return {
-      workspace, hero: await heroIn(db, orgId, st, workspace, members, needs, now), needsYou: needs,
-      doneWithProof: await doneIn(db, orgId, st, workspace, Math.min(100, opts.doneLimit ?? 20), now), team: members, allowance: await allowanceIn(db, orgId, now),
+      workspace: side, hero: await heroIn(db, orgId, st, side, members, needs, now, scope), needsYou: needs,
+      doneWithProof: await doneIn(db, orgId, st, side, Math.min(100, opts.doneLimit ?? 20), now, undefined, scope), team: members, allowance: await allowanceIn(db, orgId, now),
     }
   })
 }
@@ -415,11 +444,13 @@ export async function agentDashboard(actor: Actor, id: string, opts: { now?: Dat
   const { items } = await listPendingApprovals(actor, { now })
   return admin(async db => {
     const { st, src } = await findAgent(db, orgId, id)
+    const scope = await appScope(db, actor, orgId, st.sources)
+    if (!inScope(scope, src.id)) throw new EngineError('not_found', 'agent not found')
     const needs = (await needsYouIn(db, orgId, st, items, now)).filter(i => i.agent.id === id)
-    const [agent] = await liveTeam(db, orgId, { ...st, sources: [src] }, waitingMap(needs), now)
+    const [agent] = await liveTeam(db, orgId, { ...st, sources: [scope ? ownNamed(src) : src] }, waitingMap(needs), now)
     return {
       agent, stats: await statsFor(db, orgId, src, needs.length, now), scopes: await scopesFor(db, orgId, src, agent.autonomy, agent.autonomyChosen),
-      work: await workFor(db, orgId, st, src), instructions: await listInstructionsIn(db, orgId, id), tasks: await tasksFor(db, orgId, st, src),
+      work: (await workFor(db, orgId, st, src)).map(w => (w.proof ? { ...w, proof: proofIn(scope, w.proof) } : w)), instructions: await listInstructionsIn(db, orgId, id), tasks: await tasksFor(db, orgId, st, src),
       mailbox: src.engineAgentId ? (await db.one<{ address: string }>(`select address from email_accounts where org_id = $1 and agent_id = $2 and provider = 'deploi' and status <> 'disconnected' order by created_at limit 1`, [orgId, src.engineAgentId]))?.address ?? null : null,
     }
   })

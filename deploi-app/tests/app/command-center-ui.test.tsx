@@ -23,6 +23,9 @@ import '../../lib/cases/jobs'
 import { NW, merchantActor, resetMerchant } from '../merchant/helpers'
 import { captureNotify, releaseNotify, cleanW1 } from '../autonomy/helpers'
 import { routeFetch } from './ui-helpers'
+import { loadSessions } from './web-session'
+// the web app's session cookie (tests/app/web-session.ts); a Shopify session token is scoped to the shop's embedded agents (tests/shopify/app-gating.test.ts)
+vi.mock('@/lib/auth', async importOriginal => ({ ...(await importOriginal<typeof import('../../lib/auth')>()), ...(await import('./web-session')).authMock }))
 
 const { router } = vi.hoisted(() => ({ router: { refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn() } }))
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/store', redirect: (to: string) => { throw new Error(`redirect ${to}`) } }))
@@ -58,7 +61,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); router.refresh.mockClear() }
 
 describe.skipIf(!ready)('Command center: only real data', () => {
   let owner: Actor
-  beforeAll(async () => { await resetMerchant(NW); await cleanApp(); owner = await merchantActor(NW) })
+  beforeAll(async () => { await resetMerchant(NW); await cleanApp(); owner = await merchantActor(NW); await loadSessions(NW) })
 
   it('renders one roster line per agent, one proof line per done item (at most 5) and one approval per request, linking the real pages', async () => {
     const data = await commandCenter(owner, 'store')
@@ -152,6 +155,7 @@ describe.skipIf(!ready)('Command center: deciding what needs you from the card',
     await admin(db => db.query(`insert into pack_settings (org_id, business_type, packs, updated_by) values ($1, 'home_services', '{home_services}', 'test')
       on conflict (org_id) do update set business_type = 'home_services', packs = '{home_services}'`, [NW.org]))
     owner = await merchantActor(NW)
+    await loadSessions(NW)
   })
   beforeEach(async () => { await cleanW1(); await cleanApp(); captureNotify(); broken.clear() })
   afterAll(async () => {

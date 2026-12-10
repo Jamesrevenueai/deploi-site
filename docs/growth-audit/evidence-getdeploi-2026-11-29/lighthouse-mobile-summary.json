@@ -1,0 +1,22 @@
+{
+ "fetchTime": "2026-11-29T14:59:05.969Z",
+ "lighthouseVersion": "12.6.0",
+ "url": "https://getdeploi.com/",
+ "formFactor": "mobile",
+ "scores": {
+  "performance": 97,
+  "accessibility": 100,
+  "best-practices": 100,
+  "seo": 100
+ },
+ "metrics": {
+  "first-contentful-paint": "1.9\u00a0s",
+  "largest-contentful-paint": "1.9\u00a0s",
+  "total-blocking-time": "120\u00a0ms",
+  "cumulative-layout-shift": "0",
+  "speed-index": "1.9\u00a0s",
+  "total-byte-weight": "Total size was 126\u00a0KiB",
+  "unused-javascript": "Est savings of 29\u00a0KiB",
+  "server-response-time": "Root document took 20\u00a0ms"
+ }
+}

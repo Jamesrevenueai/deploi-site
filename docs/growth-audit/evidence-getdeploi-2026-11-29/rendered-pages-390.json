@@ -1,0 +1,147 @@
+[
+ {
+  "path": "/",
+  "status": 200,
+  "title": "Deploi — Your business has unfinished work. Deploi finds it, handles it, and shows you what got done.",
+  "desc": "Your business has unfinished work. Deploi finds it, handles it, and shows you what got don",
+  "canonical": "https://getdeploi.com/",
+  "h1": [
+   "Your business has unfinished work.Deploi finds it, handles it, and shows you wha"
+  ],
+  "tel": 0,
+  "mailto": [
+   "mailto:support@getdeploi.com"
+  ],
+  "ctas": [
+   "Sign up",
+   "Sign up",
+   "Contact",
+   "Sign up",
+   "Contact"
+  ],
+  "overflowX": 0,
+  "ld": 0,
+  "words": 691
+ },
+ {
+  "path": "/pricing",
+  "status": 200,
+  "title": "Pricing — Deploi",
+  "desc": "Pilot pricing — Office Starter $149/mo, Commerce Operations $299/mo, Business Workforce fr",
+  "canonical": "https://getdeploi.com/",
+  "h1": [
+   "Simple monthly plans for the pilot."
+  ],
+  "tel": 0,
+  "mailto": [
+   "mailto:support@getdeploi.com"
+  ],
+  "ctas": [
+   "Sign up",
+   "Sign up",
+   "Contact",
+   "Contact us",
+   "Sign up",
+   "Contact"
+  ],
+  "overflowX": 0,
+  "ld": 0,
+  "words": 309
+ },
+ {
+  "path": "/office",
+  "status": 200,
+  "title": "Deploi Office — Deploi",
+  "desc": "Lead follow-up, scheduling and CRM notes handled by an AI team, within the permissions you",
+  "canonical": "https://getdeploi.com/",
+  "h1": [
+   "The follow-ups and bookings that slip, handled."
+  ],
+  "tel": 0,
+  "mailto": [
+   "mailto:support@getdeploi.com"
+  ],
+  "ctas": [
+   "Sign up",
+   "Sign up",
+   "Contact",
+   "Sign up",
+   "Contact"
+  ],
+  "overflowX": 0,
+  "ld": 0,
+  "words": 354
+ },
+ {
+  "path": "/commerce",
+  "status": 200,
+  "title": "Deploi Commerce — Deploi",
+  "desc": "Store health, stock and supplier work handled by an AI team for Shopify and WooCommerce st",
+  "canonical": "https://getdeploi.com/",
+  "h1": [
+   "Your store’s unfinished work, found and fixed."
+  ],
+  "tel": 0,
+  "mailto": [
+   "mailto:support@getdeploi.com"
+  ],
+  "ctas": [
+   "Sign up",
+   "Sign up",
+   "Contact",
+   "Sign up",
+   "Contact"
+  ],
+  "overflowX": 0,
+  "ld": 0,
+  "words": 259
+ },
+ {
+  "path": "/support",
+  "status": 200,
+  "title": "Contact and support — Deploi",
+  "desc": "Deploi support: contact, installation, permissions, beta access, uninstalling and data del",
+  "canonical": "https://getdeploi.com/",
+  "h1": [
+   "Contact and support"
+  ],
+  "tel": 0,
+  "mailto": [
+   "mailto:support@getdeploi.com"
+  ],
+  "ctas": [
+   "Sign up",
+   "Sign up",
+   "Contact",
+   "Sign up",
+   "Contact"
+  ],
+  "overflowX": 0,
+  "ld": 0,
+  "words": 596
+ },
+ {
+  "path": "/does-not-exist",
+  "status": 200,
+  "title": "Page not found — Deploi",
+  "desc": "The page you were looking for does not exist.",
+  "canonical": "https://getdeploi.com/",
+  "h1": [
+   "This pagedoesn’t exist."
+  ],
+  "tel": 0,
+  "mailto": [
+   "mailto:support@getdeploi.com"
+  ],
+  "ctas": [
+   "Sign up",
+   "Sign up",
+   "Contact",
+   "Sign up",
+   "Contact"
+  ],
+  "overflowX": 0,
+  "ld": 0,
+  "words": 135
+ }
+]

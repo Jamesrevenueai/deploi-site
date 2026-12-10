@@ -78,6 +78,7 @@ const OTHER: Record<string, { why: string; evidence: RegExp }> = {
   'app/api/staff/finance/route.ts': { why: 'staff only: session resolved, non-staff refused', evidence: /await requireStaffApi\(req\)/ },
   'app/api/staff/support/route.ts': { why: 'staff only: session resolved, non-staff refused, CSRF on replies', evidence: /export async function GET[\s\S]*await requireStaffApi\(req\)[\s\S]*export async function POST[\s\S]*requireStaffApi\(req, \{ mutating: true \}\)/ },
   'app/api/public/office-signup/route.ts': { why: 'website service-business sign-up: off unless OFFICE_SIGNUP, rate-limited per IP, CORS-limited, anon SECURITY DEFINER insert only', evidence: /if \(!officeSignupOn\(\)\)[\s\S]*hitByIp\('lead', req\)[\s\S]*public_create_office_signup/ },
+  'app/api/public/audit-request/route.ts': { why: 'website $149 Growth Audit request: rate-limited per IP, CORS-limited, regulated industries refused, anon SECURITY DEFINER insert only, takes no money', evidence: /hitByIp\('lead', req\)[\s\S]*AUDIT_EXCLUDED[\s\S]*public_create_audit_request/ },
   'app/api/public/contact/route.ts': { why: 'website contact form: rate-limited per IP, CORS-limited, staff-only table', evidence: /hitByIp\('contact', req\)/ },
   'app/api/staff/plans/route.ts': { why: 'staff only: session resolved, non-staff refused, CSRF on edits', evidence: /export async function GET[\s\S]*await requireStaffApi\(req\)[\s\S]*export async function POST[\s\S]*requireStaffApi\(req, \{ mutating: true \}\)/ },
 }

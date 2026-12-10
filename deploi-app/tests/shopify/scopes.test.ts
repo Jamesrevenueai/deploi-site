@@ -59,3 +59,17 @@ describe('install scopes: the store core plus what the 12-agent library calls; p
     }
   })
 })
+
+describe('production app config: every webhook topic is covered by its install scopes', () => {
+  it('subscribes to no topic whose scope the launch scopes leave out (Shopify refuses to release such a version)', async () => {
+    const { EVENT_TOPIC_SCOPES } = await import('../../lib/connectors/shopify/config')
+    const toml = readFileSync('shopify.app.production.toml', 'utf8')
+    const topics = [...toml.matchAll(/^\s*topics = \[([^\]]*)\]/gm)].flatMap(m => [...m[1].matchAll(/"([^"]+)"/g)].map(t => t[1]))
+    expect(topics).toContain('app/uninstalled')
+    for (const t of topics) {
+      const need = EVENT_TOPIC_SCOPES[t]?.scope
+      if (need) expect(LAUNCH_SCOPES, `${t} needs ${need}`).toContain(need)
+    }
+    expect(topics).not.toContain('discounts/create')
+  })
+})

@@ -20,7 +20,9 @@ declare global {
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'ui-nav-menu': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>
+      /** App Bridge app navigation (shopify.dev/docs/api/app-home/app-bridge-web-components/app-nav) */
+      's-app-nav': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>
+      's-link': DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & { href: string; rel?: 'home' }
     }
   }
 }

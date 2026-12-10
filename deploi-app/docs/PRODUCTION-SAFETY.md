@@ -26,14 +26,20 @@ You asked me to leave production alone for now. These are the exact steps when y
 3. Check that `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set for Production (they are today), so the app uses Supabase magic-link sign-in.
 4. Redeploy the current production deployment without the build cache: Deployments → `dpl_BRTGfUjgMfjcfU6wBwum5kpXJM2X` → ⋯ → Redeploy. The redeploy picks up the new variables and keeps the same commit (`fd0e89e`).
    Because the rollback paused automatic domain assignment, the new build may not take over the domains on its own. If it does not, choose ⋯ → Promote to Production on it.
-5. Verify: `https://app.getdeploi.com/login` must show "We will email you a one-time sign-in link", with no user picker.
+5. Verify: run `node scripts/verify-production-login.mjs https://app.getdeploi.com` from `deploi-app/`. It sends GET requests only and must end `… passed, 0 failed`. It checks:
+   - `/login` says "We will email you a one-time sign-in link";
+   - `/login` has no user picker and no staff accounts;
+   - `/api/health` reports `supabase`;
+   - a dev session cookie is ignored.
+
+   On 2026-10-28 it fails against production, as expected (dev sign-in is still on): 3 passed, 5 failed.
 6. Optional, because it signs dev cookies: rotate `APP_SECRET` on Production at the same time. That invalidates any dev session cookie issued while the picker was public.
 
 Fastest stop-gap if you want it closed before redeploying: Vercel → `deploi-app` → Settings → Pause project. This takes `app.getdeploi.com` offline (fails closed). It is reversible with Unpause.
 
 ## 3. Why a push to `main` redeployed the app (cause, verified)
 
-- **The project connections are correct.** Both projects link to `Jamesrevenueai/deploi-site`. `deploi-app` builds the `deploi-app/` root directory: its build log shows `> deploi-app@0.1.0 build` and Next.js detected. `deploi-site` builds the repository root with Vite.
+- **The project connections are correct.** Both projects link to `<github-org>/deploi-site`. `deploi-app` builds the `deploi-app/` root directory: its build log shows `> deploi-app@0.1.0 build` and Next.js detected. `deploi-site` builds the repository root with Vite.
 - **The cause was pushes to `main`.** Every push to `main` builds both projects as Production. The commits `f1f6e87`, `f0963ff` and `b8aad24` were pushed straight to `main`. The app deployment from `b8aad24` contained engine code whose database migrations (`20261028000028`…) had not been applied to production.
 - **After an Instant Rollback**, Vercel stops assigning production domains to new deployments until you promote one. This is why the rollback held. Its MCP API does not expose that flag, so I could not read it back. In the dashboard, Deployments shows a banner while auto-assignment is paused. Do not click "Undo rollback" or promote a later build until it has passed review.
 
@@ -53,7 +59,7 @@ Fastest stop-gap if you want it closed before redeploying: Vercel → `deploi-ap
   ```
 
   If PR #2 is merged while the variables are still set, the production build fails and production stays on the current deployment. So do section 2 first.
-- **Each project builds only when its own files change** (`ignoreCommand` in each `vercel.json`). A website commit can no longer redeploy the app, and an app commit can no longer redeploy the website.
+- **Each project builds only when its own files change** (`ignoreCommand` in each `vercel.json`). A website commit can no longer redeploy the app, and an app commit can no longer redeploy the website. The check compares with the last deployed commit (`VERCEL_GIT_PREVIOUS_SHA`, falling back to the previous commit), so a push of several commits builds a project if any of them touched it; if that commit cannot be found, the project builds.
 
 ## 5. Recommended (needs you; I cannot change these)
 

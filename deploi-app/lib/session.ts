@@ -6,12 +6,15 @@ export type Session = {
   role: Role
   agencyId: string | null
   fullName?: string | null
-  /** 'merchant' for subscription-product customers; 'care_agency' for the earlier service clients */
-  orgType?: 'merchant' | 'care_agency' | null
+  /** 'merchant' for store owners; anything else is an account with no store (it sees /no-store) */
+  orgType?: string | null
+  /** owner | admin | member | viewer in the organization (lib/platform/rbac.ts); null without one */
+  orgRole?: string | null
 }
 
-/** Where a signed-in user lands. */
-export function homeFor(s: Pick<Session, 'role' | 'orgType'>): string {
-  if (s.role === 'staff') return '/staff/pipeline'
-  return s.orgType === 'merchant' ? '/store' : '/app/home'
+/** Where a signed-in user lands: staff → staff area; a merchant → the store; nobody's organization yet → /start (first run). */
+export function homeFor(s: Pick<Session, 'role' | 'orgType'> & { agencyId?: string | null }): string {
+  if (s.role === 'staff') return '/staff/early-access'
+  if (s.orgType === 'merchant') return '/store'
+  return s.agencyId === null || (s.agencyId === undefined && !s.orgType) ? '/start' : '/no-store'
 }

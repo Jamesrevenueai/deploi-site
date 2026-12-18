@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pre-call recheck screenshots</title>
+<meta name="claude:search" content="A photo log of an end-to-end platform recheck on demo practices: county SSA contact, uploads, claim checks and fixes, eMBS file and batch, appeal letter PDFs. Each picture has a caption and a pass count. Demo data only.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0b0b0b,#f2f2f2);--mint:#b8f5d0;--soft:light-dark(#f3f3f3,#141414);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0 0 8px}
+h1{font-size:clamp(30px,6vw,48px)}h2{font-size:clamp(24px,4vw,32px)}
+header{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+header>div{padding:28px 16px}
+.hero{background:var(--mint);color:#062b17}
+.hero b{font:700 clamp(56px,14vw,104px)/1 "Space Grotesk",sans-serif;display:block}
+main{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0;position:sticky;top:0;background:var(--bg)}
+nav a{flex:none;padding:10px 14px;border-radius:22px;background:var(--soft);color:inherit;text-decoration:none;font-size:14px}
+section{padding-top:28px}
+.count{display:inline-block;background:var(--mint);color:#062b17;font-weight:600;padding:2px 10px;border-radius:12px;font-size:14px}
+.count.no{background:var(--bad);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;margin-top:14px}
+figure{margin:0}figure img{width:100%;display:block;border:1px solid var(--soft);border-radius:6px}
+figcaption{font-size:15px;padding-top:6px}
+pre{overflow-x:auto;background:var(--soft);padding:12px;font-size:13px;border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--soft);vertical-align:top}
+.bad{color:var(--bad);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header>
+<div class="hero"><b>16 passed</b>4 still open (the 503 errors, demo signup, TIFF letters, import wording). Demo practices, 18 Dec 2026, before the 5 PM ET call with David</div>
+<div><h1>Pre-call recheck, in pictures</h1>
+<p>All pictures are from demo practices with made-up data. None are from David's real account.</p>
+<p class="bad">Could still break on the call: "Service Unavailable" (503) errors at busy moments. The DODD demo run hit 121 of them and stopped with 12 cards left in the work queue. The fix is James's: raise the AWS Lambda limit (Service Quotas L-B99A9384, to 1000). Until then, if a page errors, wait a few seconds and refresh.</p></div>
+</header>
+<main>
+<nav><a href="#ssa">SSA contact</a><a href="#uploads">Uploads</a><a href="#checks">Claim checks</a><a href="#embs">eMBS file</a><a href="#appeals">Appeal PDFs</a></nav>
+
+<section id="ssa"><h2>County Board SSA contact</h2><span class="count">3 of 3 passed</span>
+<div class="grid">
+<figure><img src="img/ssa1.jpg" alt="Settings, external contacts list with the new county SSA"><figcaption><b>Added.</b> A new County Board SSA ("Demo SSA Test") was saved in Settings › Staff &amp; contacts › External contacts and was still there after a reload. Pass.</figcaption></figure>
+<figure><img src="img/ssa2.jpg" alt="The edited contact after reload"><figcaption><b>Edited and saved.</b> The changed details were still there after a reload. Pass.</figcaption></figure>
+<figure><img src="img/ssa3.jpg" alt="Send to SSA box pre-filled with the saved contact"><figcaption><b>Used for the document request.</b> The Send-to-SSA box opens already filled with the practice's own SSA (name, email, phone). Before the fix (PR #347, merged as c6100c25 and live at 21:48Z) the box was blank and the request went to an older seeded contact. Pass after the fix.</figcaption></figure>
+</div></section>
+
+<section id="uploads"><h2>Uploads</h2><span class="count">2 of 2 pictured passed</span> <span class="count no">2 open bugs, 4 paths untested</span>
+<div class="grid">
+<figure><img src="img/dret.jpg" alt="DODD return report loaded, 13 of 13 matched"><figcaption><b>DODD return report.</b> Loaded: 13 of 13 lines matched, $910.50 paid across 13 events. Pass.</figcaption></figure>
+<figure><img src="img/brem.jpg" alt="BH 835 remittance loaded, 11 of 11 lines matched"><figcaption><b>Behavioral health 835 remittance.</b> Loaded: 11 of 11 lines matched, $1,271.00. Pass.</figcaption></figure>
+</div>
+<p>The other upload checks were run through the same upload service the app uses. There are no screenshots of those runs yet:</p>
+<table class="stack"><thead><tr><th>Upload</th><th>Result</th></tr></thead><tbody>
+<tr><td>Claim files, eMBS import, ISPs and authorizations, spreadsheet import, commercial rate sheets</td><td>Pass. Dropping a file on the wrong tab gets a clear message.</td></tr>
+<tr><td>Word (.docx) or .zip file where a spreadsheet is expected</td><td>Was an error 500. Fixed in #347: now a plain "couldn't read this file" message.</td></tr>
+<tr><td>Rate sheet of 2 MB or more</td><td>Was an error 500. Fixed in #347: preview shows up to 500 rows; files over 3 MB get a plain message.</td></tr>
+<tr><td>TIFF payer letter</td><td class="bad">Refused. Open bug.</td></tr>
+<tr><td>eMBS import error wording</td><td class="bad">Reads like developer jargon. Open bug.</td></tr>
+<tr><td>Import-claims CSV, appeal evidence attachments, no-login SSA upload link</td><td>Not tested yet</td></tr>
+</tbody></table></section>
+
+<section id="checks"><h2>Claim checks and fixes</h2><span class="count">4 of 4 passed</span>
+<div class="grid">
+<figure><img src="img/dq.jpg" alt="DODD work inbox, 23 need you"><figcaption><b>Checked on arrival.</b> 28 claims checked, 23 flagged for a person. Pass.</figcaption></figure>
+<figure><img src="img/dqa.jpg" alt="DODD work inbox after clearing, 3 need you"><figcaption><b>Fixes approved.</b> The queue went from 23 to 3 needing a person, with 13 claims ready to send. The run then stopped on 503 errors, the limit noted at the top. Pass, with the 503 caveat.</figcaption></figure>
+<figure><img src="img/bq.jpg" alt="BH work inbox, 6 need you"><figcaption><b>Behavioral health.</b> 15 claims checked, 6 flagged. Pass.</figcaption></figure>
+</div>
+<p><b>Spot-check of the rate:</b> on demo practice 1000385, claim 68639 was billed APC at $8.29. The fix proposed $8.50, which matches the verified table cell: Franklin County, cost-of-doing-business category 6, agency, 1 individual, $8.50 a unit (checked three times against OAC 5123-9-30 Appendix B). Pass.</p></section>
+
+<section id="embs"><h2>eMBS file and batch</h2><span class="count">4 of 4 passed</span>
+<div class="grid">
+<figure><img src="img/dbuilt.jpg" alt="DODD batch built"><figcaption><b>DODD eMBS file built.</b> Batch 217, 13 claims, $910.50. Pass.</figcaption></figure>
+<figure><img src="img/dsub.jpg" alt="Batch marked submitted"><figcaption><b>Downloaded and marked submitted.</b> Pass.</figcaption></figure>
+<figure><img src="img/bbuilt.jpg" alt="BH 837 batch built"><figcaption><b>Behavioral health 837 batch built.</b> Batch 27: 10 claims, $1,271.00. Every pre-flight check passed. Pass.</figcaption></figure>
+</div>
+<p><b>Batch 216 on demo practice 1000385:</b> two approved fixes were written into the eMBS file. This is the summary sheet in the download (made-up IDs):</p>
+<pre>APPROVED CORRECTIONS  (2)
+999888000401 · APC · 2026-12-15 · Rate   8.2900 → 8.5000  (eMBS Error 48, rate mismatch)
+999888000609 · APC · 2026-12-11 · Units  8 → 6            (eMBS Error 12, PAWS daily cap)
+FILE CHECK: Lines 2 · Bytes 152 · Valid YES
+Every claim checked again when the folder was made: every check passed
+Submitted 21:12:34Z</pre><p>Pass for both the file and the batch.</p></section>
+
+<section id="appeals"><h2>Appeal letters as PDFs</h2><span class="count">3 of 3 passed</span>
+<div class="grid">
+<figure><img src="img/aboard.jpg" alt="DODD appeal draft with download button"><figcaption><b>DODD appeal drafted.</b> Claim 68480, with a "Download appeal letter" button. Pass.</figcaption></figure>
+<figure><img src="img/apdf-1.jpg" alt="First page of DODD appeal PDF"><figcaption><b>DODD PDF download.</b> appeal-letter-dodd-68480-ohio-dodd.pdf, 2 pages, page 1 shown. Pass.</figcaption></figure>
+<figure><img src="img/bpdf-1.jpg" alt="First page of BH appeal PDF"><figcaption><b>Behavioral health appeal PDF.</b> Appeal 193, 3 pages, page 1 shown. Pass.</figcaption></figure>
+</div></section>
+<p style="margin-top:32px;font-size:14px">Still open: the DODD demo run stopped on the AWS limit; demo DODD signup times out about 4 times in 5; TIFF payer letters are refused; the eMBS import wording is jargon. Merged today: #342 to #347. David's real account: counts only (8 claims, 14 open fixes), with no pictures.</p>
+</main></body></html>

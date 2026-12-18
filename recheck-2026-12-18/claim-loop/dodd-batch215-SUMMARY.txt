@@ -1,0 +1,30 @@
+ClaimYours AI — Summary of Changes
+========================================================================
+Made 2026-12-18T03:28:06.975Z for [SANDBOX] Platform flow DODD · File m1234567_20261217_003.txt
+
+APPROVED CORRECTIONS  (1)
+------------------------------------------------------------------------
+  999888000609 · APC · 2026-12-11  ·  PAWS daily unit cap exceeded (eMBS Error 12 — PAWS daily cap)
+    Changed     : Units
+    Old value   : 8
+    New value   : 6
+    Reason      : PAWS daily unit cap 6 exceeded (eMBS Error 12). The claim bills 8 units; the PAWS daily limit is 6 (6 left), so 6 units can be billed. 2 units cut by the daily limit.
+    Approved by : Platform Flow · 2026-12-18 03:27:56.267492+00
+
+NOT CHANGED  (0)
+------------------------------------------------------------------------
+  (none)
+
+ATTESTED BY YOU (not verified by the platform)  (0)
+------------------------------------------------------------------------
+  (none)
+
+FILE CHECK
+------------------------------------------------------------------------
+  Lines       : 1
+  Bytes       : 76
+  Valid       : YES
+
+EVERY CLAIM, CHECKED AGAIN WHEN THIS FOLDER WAS MADE
+------------------------------------------------------------------------
+  999888000609 · APC · 2026-12-11  ·  every check passed

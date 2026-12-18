@@ -1,0 +1,109 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Title (appeal-letter-dodd-68480-ohio-dodd) /Producer (ClaimYours AI) >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2335 >>
+stream
+BT /F1 11 Tf 14 TL 72 709 Td
+(DRAFT, not sent. Prepared 2026-12-18.) Tj
+T* () Tj
+T* (To) Tj
+T* (DODD Provider Support Center, dodd.support@dodd.ohio.gov, 1.800.617.6733.) Tj
+T* (  Source: DODD Provider Support contact \(DODD Reference Pack Sec.4\) \(secondary\)) Tj
+T* () Tj
+T* (How this request is filed  [SOURCE NEEDED]) Tj
+T* (The formal way to ask DODD or ODM to review this code \(form, address and deadline\) is not in) Tj
+T* (the platform's sources. Confirm it with DODD Provider Support before sending.) Tj
+T* (SOURCE NEEDED: No DODD or ODM rule or guide in the repository sets the process, address) Tj
+T* (or deadline for a provider to request review of an eMBS error or a MITS denial.) Tj
+T* () Tj
+T* (From) Tj
+T* ([SANDBOX] Platform flow DODD, DODD provider contract 1234567.) Tj
+T* (  Source: The claim record) Tj
+T* () Tj
+T* (Claim) Tj
+T* (Claim #68480: individual ***7001, service APC, date of service 2026-10-24, 20 units at $8.50) Tj
+T* (\($170.00 billed\).) Tj
+T* (  Source: The claim record) Tj
+T* () Tj
+T* (What DODD returned  [SOURCE NEEDED]) Tj
+T* (eMBS error 46: Staff size and service code disagree.) Tj
+T* (  Source: The return report) Tj
+T* (SOURCE NEEDED: eMBS error 46 is not in the code tables kept in the repository \(DODD) Tj
+T* (Reference Pack Sec.1, Sec.3, Sec.4\).) Tj
+T* () Tj
+T* (Timeliness) Tj
+T* (The service was on 2026-10-24, 55 days ago. Claims are submitted within 350 calendar days) Tj
+T* (after the service. Adjustments more than two years after the date of service cannot process) Tj
+T* (through MITS.) Tj
+T* (  Source: OAC 5123-9-06\(L\)\(3\); eMBS error 49 \(DODD Reference Pack Sec.1\) \(secondary\)) Tj
+T* () Tj
+T* (Why we ask for review  [SOURCE NEEDED]) Tj
+T* (We believe this claim was correct as billed. The reason is stated by the person sending this) Tj
+T* (letter.) Tj
+T* (  SOURCE NEEDED: No rule in the repository explains when eMBS error 46 is issued in error.) Tj
+T* () Tj
+T* (What we ask for) Tj
+T* (The code encodes a staff count \(APC=1, AMW=2, AMX=3 ...\); align staff_size to the code or bill) Tj
+T* (the matching code. The corrected claim goes through eMBS as an adjustment; nothing is) Tj
+T* (resubmitted until it is corrected.) Tj
+T* (Source: DODD Reference Pack Sec.1 \(eMBS errors are corrected and resubmitted\)) Tj
+T* (\(secondary\)) Tj
+T* () Tj
+T* (Records) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 822 >>
+stream
+BT /F1 11 Tf 14 TL 72 709 Td
+(Service documentation for this claim is kept by the provider and is available on request. This) Tj
+T* (letter and the claim are not service documentation. Records are kept six years from receipt of) Tj
+T* (payment, or until an audit that has started is resolved, whichever is longer.) Tj
+T* (  Source: OAC 5123-9-06\(J\)\(1\); OAC 5123-9-06\(J\)\(2\); OAC 5123-9-06\(L\)\(8\)) Tj
+T* () Tj
+T* (Attached) Tj
+T* (A copy of the claim as billed; The return report line with eMBS error 46.) Tj
+T* (  Source: The claim record; The return report) Tj
+T* () Tj
+T* (Signed  [SOURCE NEEDED]) Tj
+T* (Name, title and signature of the person authorized to sign for the provider.) Tj
+T* (SOURCE NEEDED: No rule in the repository says who may sign a review request for a DODD) Tj
+T* (provider.) Tj
+T* () Tj
+ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000309 00000 n 
+0000000435 00000 n 
+0000002822 00000 n 
+0000002948 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 4 0 R >>
+startxref
+3821
+%%EOF

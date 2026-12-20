@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>End-to-end run, 20 Dec</title>
+<meta name="claude:search" content="Before and after screenshots of an end-to-end run of a billing platform on demo practices: behavioral health and Ohio DODD claims in, checks, claim files out, payments matched, appeals, PAWS authorizations, AI scribe and a free lookup tool. Each pair has a caption and a pass count. Demo data only.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0b0b0b,#f2f2f2);--mint:#b8f5d0;--soft:light-dark(#f3f3f3,#141414);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0 0 8px}
+h1{font-size:clamp(30px,6vw,48px)}h2{font-size:clamp(24px,4vw,32px)}
+header{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+header>div{padding:28px 16px}
+.hero{background:var(--mint);color:#062b17}
+.hero b{font:700 clamp(56px,14vw,104px)/1 "Space Grotesk",sans-serif;display:block}
+main{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0;position:sticky;top:0;background:var(--bg)}
+nav a{flex:none;padding:10px 14px;border-radius:22px;background:var(--soft);color:inherit;text-decoration:none;font-size:14px}
+section{padding-top:28px}
+.count{display:inline-block;background:var(--mint);color:#062b17;font-weight:600;padding:2px 10px;border-radius:12px;font-size:14px}
+.count.no{background:var(--bad);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;margin-top:14px}
+figure{margin:0}figure img{width:100%;display:block;border:1px solid var(--soft);border-radius:6px}
+figcaption{font-size:15px;padding-top:6px}
+pre{overflow-x:auto;background:var(--soft);padding:12px;font-size:13px;border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid var(--soft);vertical-align:top}
+.bad{color:var(--bad);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin:18px 0}.pair p{grid-column:1/-1;margin:0}
+</style></head><body>
+<header>
+<div class="hero"><b>13 of 13</b>steps passed on demo practices, 20 Dec 2026. No pictures or sign-ins on David's account.</div>
+<div><h1>End-to-end run, in pictures</h1>
+<p>Behavioral health and DODD, on fresh demo practices with made-up claims.</p>
+<p class="bad">Still open: "Service Unavailable" (503) errors appear when two people work at once. Running both demo walks together produced 62 of them; each walk run alone produced 0. The fix is James's: raise the AWS Lambda limit (Service Quotas L-B99A9384, to 1000).</p></div>
+</header>
+<main>
+<nav><a href="#bh">Behavioral health</a><a href="#dodd">DODD</a><a href="#appeals">Appeals</a><a href="#paws">PAWS</a><a href="#scribe">Scribe</a><a href="#check">Check tool</a></nav>
+<section id="bh"><h2>Behavioral health</h2><span class="count">5 of 5 passed</span>
+<div class="pair"><figure><img src="img/b-03-queue-start.jpg" alt="before"><figcaption>Before</figcaption></figure><figure><img src="img/b-07-queue-zero.jpg" alt="after"><figcaption>After</figcaption></figure><p><b>Claims in, checks, fixes.</b> 15 claims checked on arrival: 6 flagged, 4 ready. Every fix was approved on the card, and two secure-link answers were accepted. One approval was undone and redone to prove Undo. Work queue: 0.</p></div>
+<div class="pair"><figure><img src="img/b-08-ready.jpg" alt="before"><figcaption>Before</figcaption></figure><figure><img src="img/b-09-submitted.jpg" alt="after"><figcaption>After</figcaption></figure><p><b>Claims out.</b> Batch 29: 10 claims built into an 837 file, downloaded and marked submitted. The payer acknowledgment (999) accepted all 10 sets.</p></div>
+<div class="pair"><figure><img src="img/b-11-returns-before.jpg" alt="before"><figcaption>Before</figcaption></figure><figure><img src="img/b-11-remittance.jpg" alt="after"><figcaption>After</figcaption></figure><p><b>Paid and matched.</b> The 835 payment file paid 10 claims and every line matched. Open short pays: 0.</p></div>
+<figure><img src="img/b-12-cases.jpg" alt=""><figcaption><b>Denials and appeals.</b> 3 appeals approved in Cases, staged and never sent. Console errors on this run: 0.</figcaption></figure>
+</section>
+<section id="dodd"><h2>DODD</h2><span class="count">4 of 4 passed</span>
+<div class="pair"><figure><img src="img/d-03-queue-start.jpg" alt="before"><figcaption>Before</figcaption></figure><figure><img src="img/d-07-queue-after.jpg" alt="after"><figcaption>After</figcaption></figure><p><b>Claims in, checks, fixes.</b> 28 claims: 23 flagged, 2 ready. Every card was handled once: fixes approved, secure links sent, deadlines acknowledged, and one possible duplicate attested as a different visit. Result: 0 flagged, 25 ready.</p></div>
+<div class="pair"><figure><img src="img/d-08-ready.jpg" alt="before"><figcaption>Before</figcaption></figure><figure><img src="img/d-09-submitted.jpg" alt="after"><figcaption>After</figcaption></figure><p><b>eMBS file out.</b> Built, downloaded and marked submitted.</p></div>
+<div class="pair"><figure><img src="img/d-11-returns-before.jpg" alt="before"><figcaption>Before</figcaption></figure><figure><img src="img/d-11-returns-after.jpg" alt="after"><figcaption>After</figcaption></figure><p><b>Return report.</b> Loaded and every line matched to a claim.</p></div>
+<figure><img src="img/d-12-recover.jpg" alt=""><figcaption><b>Variance and short pays.</b> Open short pays: 0. Work queue: 0. Console errors on this run: 0.</figcaption></figure>
+</section>
+<section id="appeals"><h2>DODD appeals</h2><span class="count">2 of 2 passed</span>
+<div class="pair"><figure><img src="img/a-before.jpg" alt="before"><figcaption>Before</figcaption></figure><figure><img src="img/a-after.jpg" alt="after"><figcaption>After</figcaption></figure><p><b>Drafted from a denial.</b> Appeals went from 1 to 2 after one click on the denied claim, and the letter was saved with nothing sent. The earlier appeal still downloads as a 2-page PDF.</p></div>
+</section>
+<section id="paws"><h2>PAWS authorizations</h2><span class="count">1 of 1 passed</span>
+<p>Demo practice 1000394 started with 24 active authorizations and 1 claim held with no PAWS entry (D007, $170). Adding a test authorization for that person released the claim: held went from 1 to 0, active from 24 to 25. This was tested through the same service the page uses, so there is no picture.</p></section>
+<section id="scribe"><h2>AI scribe</h2><span class="count">1 of 1 passed</span>
+<figure><img src="img/s-list.jpg" alt=""><figcaption><b>Session to approved note</b> on demo practice 1000393. Sample client A (a scripted, invented session) was recorded and transcribed (10 segments). The SOAP draft has 4 sections and the Ohio risk check raised 3 flags. The note was approved, with its open flags listed. Nothing was sent to an EHR.</figcaption></figure>
+</section>
+<section id="check"><h2>ClaimYours Check (free tool)</h2><span class="count">4 of 4 passed</span>
+<div class="grid"><figure><img src="img/k-rates.jpg" alt=""><figcaption><b>Rate lookup:</b> H0036 shows its rates by modifier and setting.</figcaption></figure><figure><img src="img/k-denial.jpg" alt=""><figcaption><b>Denial codes:</b> CO-197 explains prior authorization missing and how to fix it.</figcaption></figure><figure><img src="img/k-deadline.jpg" alt=""><figcaption><b>Filing deadline:</b> a 10/01/2026 service with Ohio Medicaid must be filed by October 1, 2027 (OAC 5160-1-19).</figcaption></figure><figure><img src="img/k-policies.jpg" alt=""><figcaption><b>Payer rules:</b> prior approval and limits, each with its source.</figcaption></figure></div>
+<p>No CPT codes on any page. Console errors: 0.</p></section>
+<p style="margin-top:32px;font-size:14px">Fixed in this run: the DODD walk script never submitted the reason form on "confirmed outside the platform" approvals, so it looped. That was the test, not the product (PR #349). David's real account: counts only.</p>
+</main></body></html>
